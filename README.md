@@ -6,6 +6,13 @@ Safe Rust bindings for Apple's [Contacts](https://developer.apple.com/documentat
 
 Requires macOS 13 or later and Rust 1.82 or later.
 
+## Installation
+
+```toml
+[dependencies]
+contacts = "0.4"
+```
+
 ## Quick start
 
 ```rust,no_run
@@ -51,7 +58,7 @@ Enable the `async` feature for executor-agnostic `Future` wrappers over
 
 ```toml
 [dependencies]
-contacts = { version = "0.3", features = ["async"] }
+contacts = { version = "0.4", features = ["async"] }
 ```
 
 ```rust,no_run

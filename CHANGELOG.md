@@ -1,5 +1,69 @@
 # Changelog
 
+All notable changes to `contacts` are documented here.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.4.0] - Unreleased
+
+### Security
+
+- `Debug` for `CNContact` and `CNMutableContact` no longer prints names,
+  organization details, notes, phone numbers, emails, addresses or image
+  bytes; it shows only whether each field is present or how many entries a
+  list holds. Types that embed contacts (save requests, change-history
+  events, fetch results) inherit the redaction.
+- JSON parse errors no longer include the raw payload, which is contact data.
+
+### Fixed
+
+- `update_contact(CNMutableContact::from(contact))` no longer erases data.
+  The conversion used to mark every list field as present even when it was
+  not fetched, and the update re-fetched every key, so a default-key fetch
+  followed by an update wiped phone numbers, emails, addresses, dates, URLs,
+  relations, social profiles and instant-message addresses. The conversion
+  now marks only fetched keys, and an update fetches and writes exactly the
+  fields that are `Some` or have a `clear_*` flag set. Deletes fetch only the
+  identifier.
+- Fetches no longer abort with `CNPropertyNotFetchedException`. The encoder
+  read every key a hard-coded descriptor list claimed, but the vCard
+  descriptor does not fetch `note` or `imageDataAvailable` and the formatter
+  descriptor does not fetch `previousFamilyName`. Every read is now guarded
+  by `isKeyAvailable`, and `fetched_keys` lists what Contacts fetched.
+- Fetch requests using `CNContactVCardSerialization::descriptor_for_required_keys()`
+  failed to decode in the bridge (`vCardRequiredKeys` versus
+  `vcardRequiredKeys`); they now work.
+- The method-pointer casts for `unifiedMeContactWithKeysToFetch:error:` and
+  `enumeratorForChangeHistoryFetchRequest:error:` use
+  `AutoreleasingUnsafeMutablePointer<NSError?>`, so the "no Me card" path no
+  longer over-releases the autoreleased `NSError`.
+- `CNContactStore::request_access` returns `ContactsError::TimedOut` when the
+  permission prompt is still unanswered after 30 seconds instead of
+  `Ok(false)`, and the late completion no longer races with the caller.
+- Async errors carry the `NSError` domain and code as
+  `ContactsError::Framework` instead of a bare message string.
+- `as!` casts in the bridge became errors, and the fallback error payload is
+  a constant JSON document.
+
+### Changed
+
+- **Breaking:** `CNMutableContact::from(CNContact)` leaves fields `None` when
+  their key was not fetched, and `update_contact` writes only the fields that
+  are set.
+- **Breaking:** `ContactsError` gained a `TimedOut` variant (the enum was
+  already `#[non_exhaustive]`), and async framework errors are
+  `ContactsError::Framework` rather than `ContactsError::OperationFailed`.
+- `CNContact` and `CNMutableContact` implement `Debug` by hand instead of
+  deriving it.
+- `rust-version` is now 1.82 and `doom-fish-utils` must be `>=0.4.1, <0.5`.
+
+## [0.3.9] - 2026-06-06
+
+- Guarded the Contacts async callbacks and retained the store for the
+  duration of the async enumeration task, so a dropped store is no longer
+  dereferenced.
+
 ## [0.3.8] - 2026-05-20
 
 - Migrated local `take_string` body to call `doom_fish_utils::ffi_string::take_owned_cstring_c`. Centralises the duplicated FFI take-string pattern fleet-wide. No public API change.
