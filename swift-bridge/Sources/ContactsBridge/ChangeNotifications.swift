@@ -106,7 +106,7 @@ public func cn_contact_store_did_change_notification_name() -> UnsafeMutablePoin
 }
 
 private typealias CNRChangeHistoryEnumeratorIMP = @convention(c) (
-  AnyObject, Selector, CNChangeHistoryFetchRequest, UnsafeMutablePointer<NSError?>?
+  AnyObject, Selector, CNChangeHistoryFetchRequest, AutoreleasingUnsafeMutablePointer<NSError?>?
 ) -> Unmanaged<AnyObject>?
 
 func cnrEncodeChangeHistoryEvent(
@@ -199,7 +199,9 @@ public func cn_store_fetch_change_history_json(
       to: CNRChangeHistoryEnumeratorIMP.self
     )
     var nsError: NSError?
-    let resultObject = function(contactStore, selector, request, &nsError)?.takeUnretainedValue()
+    let resultObject = autoreleasepool {
+      function(contactStore, selector, request, &nsError)?.takeUnretainedValue()
+    }
 
     if let nsError {
       throw nsError

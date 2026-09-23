@@ -206,6 +206,7 @@ pub enum ContactsError {
     Framework(NSErrorInfo),
     /// An operation-failed error.
     OperationFailed(String),
+    TimedOut(String),
 }
 
 impl fmt::Display for ContactsError {
@@ -214,6 +215,7 @@ impl fmt::Display for ContactsError {
             Self::InvalidArgument(message) => write!(f, "invalid argument: {message}"),
             Self::Framework(error) => write!(f, "Contacts.framework error: {error}"),
             Self::OperationFailed(message) => write!(f, "contacts operation failed: {message}"),
+            Self::TimedOut(message) => write!(f, "contacts operation timed out: {message}"),
         }
     }
 }
@@ -228,14 +230,24 @@ impl ContactsError {
 
         let message = CStr::from_ptr(error_ptr).to_string_lossy().into_owned();
         ffi::core::cn_string_free(error_ptr);
+        Self::from_bridge_message(message)
+    }
 
-        if let Ok(payload) = serde_json::from_str::<NSErrorInfo>(&message) {
-            Self::Framework(payload)
-        } else {
-            Self::OperationFailed(message)
+    pub(crate) fn from_bridge_message(message: String) -> Self {
+        match serde_json::from_str::<NSErrorInfo>(&message) {
+            Ok(payload)
+                if payload.domain == BRIDGE_ERROR_DOMAIN && payload.code == BRIDGE_TIMED_OUT =>
+            {
+                Self::TimedOut(payload.message)
+            }
+            Ok(payload) => Self::Framework(payload),
+            Err(_) => Self::OperationFailed(message),
         }
     }
 }
+
+const BRIDGE_ERROR_DOMAIN: &str = "contacts-rs";
+const BRIDGE_TIMED_OUT: i64 = -2;
 
 #[cfg(test)]
 mod tests {
@@ -289,6 +301,28 @@ mod tests {
     }
 
     #[test]
+    fn bridge_messages_keep_domain_and_code() {
+        let error = ContactsError::from_bridge_message(
+            r#"{"domain":"CNErrorDomain","code":100,"message":"denied"}"#.to_owned(),
+        );
+        assert_eq!(error, ContactsError::Framework(framework_error()));
+        assert!(
+            matches!(&error, ContactsError::Framework(info) if CNErrorCode::from_raw(info.code) == CNErrorCode::AuthorizationDenied)
+        );
+
+        let timeout = ContactsError::from_bridge_message(
+            r#"{"domain":"contacts-rs","code":-2,"message":"prompt still showing"}"#.to_owned(),
+        );
+        assert_eq!(
+            timeout,
+            ContactsError::TimedOut("prompt still showing".to_owned())
+        );
+
+        let plain = ContactsError::from_bridge_message("not json".to_owned());
+        assert_eq!(plain, ContactsError::OperationFailed("not json".to_owned()));
+    }
+
+    #[test]
     fn contacts_error_display_formats_each_variant() {
         assert_eq!(
             ContactsError::InvalidArgument("bad input".to_owned()).to_string(),
@@ -301,6 +335,10 @@ mod tests {
         assert_eq!(
             ContactsError::OperationFailed("bridge failed".to_owned()).to_string(),
             "contacts operation failed: bridge failed"
+        );
+        assert_eq!(
+            ContactsError::TimedOut("prompt".to_owned()).to_string(),
+            "contacts operation timed out: prompt"
         );
     }
 }

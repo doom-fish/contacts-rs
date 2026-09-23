@@ -3,6 +3,8 @@ import Foundation
 
 public let CNR_OK: Int32 = 0
 public let CNR_ERROR: Int32 = -1
+public let CNR_TIMED_OUT: Int = -2
+private let cnrFallbackErrorJSON = "{\"domain\":\"contacts-rs\",\"code\":-1,\"message\":\"contacts bridge could not encode an error payload\"}"
 
 @_cdecl("cn_string_free")
 public func cn_string_free(_ string: UnsafeMutablePointer<CChar>?) {
@@ -71,17 +73,20 @@ public func cnrErrorPayload(from error: Error) -> CNRErrorPayload {
   )
 }
 
+public func cnrErrorJSON(_ error: Error) -> String {
+  (try? cnrEncodeJSON(cnrErrorPayload(from: error))) ?? cnrFallbackErrorJSON
+}
+
+public func cnrMessageErrorJSON(_ message: String, domain: String = "contacts-rs", code: Int = -1) -> String {
+  (try? cnrEncodeJSON(CNRErrorPayload(domain: domain, code: code, message: message))) ?? cnrFallbackErrorJSON
+}
+
 public func cnrSetError(
   _ outError: UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>?,
   _ error: Error
 ) {
   guard let outError else { return }
-
-  if let json = try? cnrEncodeJSON(cnrErrorPayload(from: error)) {
-    outError.pointee = cnrCString(json)
-  } else {
-    outError.pointee = cnrCString((error as NSError).localizedDescription)
-  }
+  outError.pointee = cnrCString(cnrErrorJSON(error))
 }
 
 public func cnrSetMessageError(
@@ -91,10 +96,9 @@ public func cnrSetMessageError(
   code: Int = -1
 ) {
   guard let outError else { return }
-  let payload = CNRErrorPayload(domain: domain, code: code, message: message)
-  if let json = try? cnrEncodeJSON(payload) {
-    outError.pointee = cnrCString(json)
-  } else {
-    outError.pointee = cnrCString(message)
-  }
+  outError.pointee = cnrCString(cnrMessageErrorJSON(message, domain: domain, code: code))
+}
+
+func cnrBridgeError(_ message: String, code: Int = -1) -> NSError {
+  NSError(domain: "contacts-rs", code: code, userInfo: [NSLocalizedDescriptionKey: message])
 }

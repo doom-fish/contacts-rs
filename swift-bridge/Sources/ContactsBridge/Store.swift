@@ -44,11 +44,46 @@ func cnrEntityType(_ rawValue: Int32) throws -> CNEntityType {
   }
 }
 
-func cnrFetchMutableContact(store: CNContactStore, identifier: String) throws -> CNMutableContact {
+func cnrFetchMutableContact(
+  store: CNContactStore,
+  identifier: String,
+  keys: [CNRContactKey]
+) throws -> CNMutableContact {
   let contact = try store.unifiedContact(
     withIdentifier: identifier,
-    keysToFetch: cnrKeyDescriptors(from: cnrMutableContactKeys(), extraDescriptors: []))
-  return contact.mutableCopy() as! CNMutableContact
+    keysToFetch: cnrKeyDescriptors(from: keys.isEmpty ? [.identifier] : keys, extraDescriptors: []))
+  guard let mutable = contact.mutableCopy() as? CNMutableContact else {
+    throw cnrBridgeError("CNContact.mutableCopy() did not return a CNMutableContact")
+  }
+  return mutable
+}
+
+func cnrMutableGroup(_ group: CNGroup) throws -> CNMutableGroup {
+  guard let mutable = group.mutableCopy() as? CNMutableGroup else {
+    throw cnrBridgeError("CNGroup.mutableCopy() did not return a CNMutableGroup")
+  }
+  return mutable
+}
+
+final class CNRAccessRequestState: @unchecked Sendable {
+  private let lock = NSLock()
+  private var completed = false
+  private var granted = false
+  private var error: Error?
+
+  func complete(granted: Bool, error: Error?) {
+    lock.lock()
+    completed = true
+    self.granted = granted
+    self.error = error
+    lock.unlock()
+  }
+
+  func snapshot() -> (completed: Bool, granted: Bool, error: Error?) {
+    lock.lock()
+    defer { lock.unlock() }
+    return (completed, granted, error)
+  }
 }
 
 func cnrFetchContact(store: CNContactStore, identifier: String) throws -> CNContact {
@@ -124,20 +159,24 @@ public func cn_request_access(
     let entityType = try cnrEntityType(entityTypeRawValue)
     let semaphore = DispatchSemaphore(value: 0)
     let store = CNContactStore()
-    var granted = false
-    var capturedError: Error?
+    let state = CNRAccessRequestState()
 
     store.requestAccess(for: entityType) { didGrant, error in
-      granted = didGrant
-      capturedError = error
+      state.complete(granted: didGrant, error: error)
       semaphore.signal()
     }
 
     _ = semaphore.wait(timeout: .now() + .seconds(30))
-    if let capturedError {
-      cnrSetError(outError, capturedError)
+    let result = state.snapshot()
+    guard result.completed else {
+      throw cnrBridgeError(
+        "timed out after 30 s waiting for the Contacts permission prompt; access has not been decided yet",
+        code: CNR_TIMED_OUT)
     }
-    return granted
+    if let error = result.error {
+      throw error
+    }
+    return result.granted
   } catch {
     cnrSetError(outError, error)
     return false
@@ -316,7 +355,7 @@ public func cn_store_fetch_contact_by_identifier_json(
 }
 
 private typealias CNRUnifiedMeContactIMP = @convention(c) (
-  AnyObject, Selector, NSArray, UnsafeMutablePointer<NSError?>?
+  AnyObject, Selector, NSArray, AutoreleasingUnsafeMutablePointer<NSError?>?
 ) -> Unmanaged<AnyObject>?
 
 @_cdecl("cn_store_unified_me_contact_json")
@@ -347,8 +386,10 @@ public func cn_store_unified_me_contact_json(
 
     let function = unsafeBitCast(contactStore.method(for: selector), to: CNRUnifiedMeContactIMP.self)
     var nsError: NSError?
-    let contact = function(contactStore, selector, keyDescriptors as NSArray, &nsError)?
-      .takeUnretainedValue() as? CNContact
+    let contact = autoreleasepool {
+      function(contactStore, selector, keyDescriptors as NSArray, &nsError)?
+        .takeUnretainedValue() as? CNContact
+    }
 
     if let nsError {
       if nsError.domain == CNErrorDomain, nsError.code == 200 {
@@ -405,7 +446,10 @@ public func cn_store_execute_save_request(
             domain: "contacts-rs", code: -1,
             userInfo: [NSLocalizedDescriptionKey: "updateContact requires identifier"])
         }
-        let contact = try cnrFetchMutableContact(store: contactStore, identifier: identifier)
+        let contact = try cnrFetchMutableContact(
+          store: contactStore,
+          identifier: identifier,
+          keys: cnrMutableContactPayloadKeys(contactPayload))
         cnrApplyMutableContactPayload(contactPayload, to: contact)
         saveRequest.update(contact)
       case .deleteContact:
@@ -414,7 +458,8 @@ public func cn_store_execute_save_request(
             domain: "contacts-rs", code: -1,
             userInfo: [NSLocalizedDescriptionKey: "deleteContact requires identifier"])
         }
-        let contact = try cnrFetchMutableContact(store: contactStore, identifier: identifier)
+        let contact = try cnrFetchMutableContact(
+          store: contactStore, identifier: identifier, keys: [.identifier])
         saveRequest.delete(contact)
       case .addGroup:
         guard let groupPayload = operation.group else {
@@ -431,9 +476,7 @@ public func cn_store_execute_save_request(
             domain: "contacts-rs", code: -1,
             userInfo: [NSLocalizedDescriptionKey: "updateGroup requires identifier"])
         }
-        let existing =
-          try cnrFetchGroup(store: contactStore, identifier: identifier).mutableCopy()
-          as! CNMutableGroup
+        let existing = try cnrMutableGroup(try cnrFetchGroup(store: contactStore, identifier: identifier))
         cnrApplyMutableGroupPayload(groupPayload, to: existing)
         saveRequest.update(existing)
       case .deleteGroup:
@@ -443,7 +486,7 @@ public func cn_store_execute_save_request(
             userInfo: [NSLocalizedDescriptionKey: "deleteGroup requires identifier"])
         }
         let group = try cnrFetchGroup(store: contactStore, identifier: identifier)
-        saveRequest.delete(group.mutableCopy() as! CNMutableGroup)
+        saveRequest.delete(try cnrMutableGroup(group))
       case .addSubgroup:
         guard let subgroupIdentifier = operation.subgroupIdentifier,
           let groupIdentifier = operation.groupIdentifier

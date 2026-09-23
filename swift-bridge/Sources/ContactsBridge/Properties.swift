@@ -235,7 +235,7 @@ func cnrDecodePostalAddress(_ payload: CNRPostalAddressPayload) -> CNPostalAddre
   address.postalCode = payload.postalCode
   address.country = payload.country
   address.isoCountryCode = payload.isoCountryCode
-  return address.copy() as! CNPostalAddress
+  return (address.copy() as? CNPostalAddress) ?? address
 }
 
 func cnrEncodeInstantMessageAddress(_ address: CNInstantMessageAddress)

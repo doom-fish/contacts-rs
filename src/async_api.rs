@@ -119,7 +119,7 @@ impl Future for RequestAccessFuture {
     fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
         Pin::new(&mut self.inner)
             .poll(cx)
-            .map(|r| r.map_err(ContactsError::OperationFailed))
+            .map(|r| r.map_err(ContactsError::from_bridge_message))
     }
 }
 
@@ -180,7 +180,7 @@ impl Future for EnumerateContactsFuture {
     fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
         Pin::new(&mut self.inner)
             .poll(cx)
-            .map(|r| r.map_err(ContactsError::OperationFailed))
+            .map(|r| r.map_err(ContactsError::from_bridge_message))
     }
 }
 
@@ -207,7 +207,8 @@ impl AsyncCNContactStore {
     ///
     /// # Errors
     ///
-    /// [`ContactsError::OperationFailed`] if the framework returns an error.
+    /// [`ContactsError::Framework`], carrying the `NSError` domain and code, if
+    /// the framework returns an error.
     ///
     /// # Example
     ///
@@ -244,8 +245,8 @@ impl AsyncCNContactStore {
     ///
     /// # Errors
     ///
-    /// [`ContactsError::OperationFailed`] if enumeration fails or access is
-    /// denied.
+    /// [`ContactsError::Framework`], carrying the `NSError` domain and code, if
+    /// enumeration fails or access is denied.
     ///
     /// # Example
     ///
@@ -279,8 +280,8 @@ impl AsyncCNContactStore {
     ///
     /// # Errors
     ///
-    /// [`ContactsError::OperationFailed`] if enumeration fails or access is
-    /// denied.
+    /// [`ContactsError::Framework`], carrying the `NSError` domain and code, if
+    /// enumeration fails or access is denied.
     pub fn enumerate_contacts_limited(
         store: &CNContactStore,
         request: &CNContactFetchRequest,

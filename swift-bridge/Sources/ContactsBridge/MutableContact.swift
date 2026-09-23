@@ -35,6 +35,39 @@ struct CNRMutableContactPayload: Codable {
   var clearNonGregorianBirthday: Bool
 }
 
+func cnrMutableContactPayloadKeys(_ payload: CNRMutableContactPayload) -> [CNRContactKey] {
+  let fields: [(CNRContactKey, Bool)] = [
+    (.contactType, payload.contactType != nil),
+    (.namePrefix, payload.namePrefix != nil),
+    (.givenName, payload.givenName != nil),
+    (.middleName, payload.middleName != nil),
+    (.familyName, payload.familyName != nil),
+    (.previousFamilyName, payload.previousFamilyName != nil),
+    (.nameSuffix, payload.nameSuffix != nil),
+    (.nickname, payload.nickname != nil),
+    (.organizationName, payload.organizationName != nil),
+    (.departmentName, payload.departmentName != nil),
+    (.jobTitle, payload.jobTitle != nil),
+    (.phoneticGivenName, payload.phoneticGivenName != nil),
+    (.phoneticMiddleName, payload.phoneticMiddleName != nil),
+    (.phoneticFamilyName, payload.phoneticFamilyName != nil),
+    (.phoneticOrganizationName, payload.phoneticOrganizationName != nil),
+    (.note, payload.note != nil),
+    (.imageData, payload.clearImageData || payload.imageData != nil),
+    (.phoneNumbers, payload.phoneNumbers != nil),
+    (.emailAddresses, payload.emailAddresses != nil),
+    (.postalAddresses, payload.postalAddresses != nil),
+    (.dates, payload.dates != nil),
+    (.urlAddresses, payload.urlAddresses != nil),
+    (.contactRelations, payload.contactRelations != nil),
+    (.socialProfiles, payload.socialProfiles != nil),
+    (.instantMessageAddresses, payload.instantMessageAddresses != nil),
+    (.birthday, payload.clearBirthday || payload.birthday != nil),
+    (.nonGregorianBirthday, payload.clearNonGregorianBirthday || payload.nonGregorianBirthday != nil),
+  ]
+  return fields.filter(\.1).map(\.0)
+}
+
 func cnrApplyMutableContactPayload(
   _ payload: CNRMutableContactPayload, to contact: CNMutableContact
 ) {

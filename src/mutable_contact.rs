@@ -4,7 +4,7 @@ use core::fmt;
 
 use serde::{Deserialize, Serialize};
 
-use crate::contact::{CNContact, CNContactType};
+use crate::contact::{CNContact, CNContactKey, CNContactType};
 use crate::contact_relation::CNContactRelation;
 use crate::private::Redacted;
 use crate::properties::{
@@ -311,37 +311,72 @@ impl fmt::Debug for CNMutableContact {
 
 impl From<CNContact> for CNMutableContact {
     fn from(value: CNContact) -> Self {
+        let fetched_keys = value.fetched_keys;
+        let fetched = |key: CNContactKey| fetched_keys.contains(&key);
         Self {
             identifier: Some(value.identifier),
-            contact_type: value.contact_type,
-            name_prefix: value.name_prefix,
-            given_name: value.given_name,
-            middle_name: value.middle_name,
-            family_name: value.family_name,
-            previous_family_name: value.previous_family_name,
-            name_suffix: value.name_suffix,
-            nickname: value.nickname,
-            organization_name: value.organization_name,
-            department_name: value.department_name,
-            job_title: value.job_title,
-            phonetic_given_name: value.phonetic_given_name,
-            phonetic_middle_name: value.phonetic_middle_name,
-            phonetic_family_name: value.phonetic_family_name,
-            phonetic_organization_name: value.phonetic_organization_name,
-            note: value.note,
-            image_data: value.image_data,
+            contact_type: value
+                .contact_type
+                .filter(|_| fetched(CNContactKey::ContactType)),
+            name_prefix: value
+                .name_prefix
+                .filter(|_| fetched(CNContactKey::NamePrefix)),
+            given_name: value
+                .given_name
+                .filter(|_| fetched(CNContactKey::GivenName)),
+            middle_name: value
+                .middle_name
+                .filter(|_| fetched(CNContactKey::MiddleName)),
+            family_name: value
+                .family_name
+                .filter(|_| fetched(CNContactKey::FamilyName)),
+            previous_family_name: value
+                .previous_family_name
+                .filter(|_| fetched(CNContactKey::PreviousFamilyName)),
+            name_suffix: value
+                .name_suffix
+                .filter(|_| fetched(CNContactKey::NameSuffix)),
+            nickname: value.nickname.filter(|_| fetched(CNContactKey::Nickname)),
+            organization_name: value
+                .organization_name
+                .filter(|_| fetched(CNContactKey::OrganizationName)),
+            department_name: value
+                .department_name
+                .filter(|_| fetched(CNContactKey::DepartmentName)),
+            job_title: value.job_title.filter(|_| fetched(CNContactKey::JobTitle)),
+            phonetic_given_name: value
+                .phonetic_given_name
+                .filter(|_| fetched(CNContactKey::PhoneticGivenName)),
+            phonetic_middle_name: value
+                .phonetic_middle_name
+                .filter(|_| fetched(CNContactKey::PhoneticMiddleName)),
+            phonetic_family_name: value
+                .phonetic_family_name
+                .filter(|_| fetched(CNContactKey::PhoneticFamilyName)),
+            phonetic_organization_name: value
+                .phonetic_organization_name
+                .filter(|_| fetched(CNContactKey::PhoneticOrganizationName)),
+            note: value.note.filter(|_| fetched(CNContactKey::Note)),
+            image_data: value
+                .image_data
+                .filter(|_| fetched(CNContactKey::ImageData)),
             clear_image_data: false,
-            phone_numbers: Some(value.phone_numbers),
-            email_addresses: Some(value.email_addresses),
-            postal_addresses: Some(value.postal_addresses),
-            dates: Some(value.dates),
-            url_addresses: Some(value.url_addresses),
-            contact_relations: Some(value.contact_relations),
-            social_profiles: Some(value.social_profiles),
-            instant_message_addresses: Some(value.instant_message_addresses),
-            birthday: value.birthday,
+            phone_numbers: fetched(CNContactKey::PhoneNumbers).then_some(value.phone_numbers),
+            email_addresses: fetched(CNContactKey::EmailAddresses).then_some(value.email_addresses),
+            postal_addresses: fetched(CNContactKey::PostalAddresses)
+                .then_some(value.postal_addresses),
+            dates: fetched(CNContactKey::Dates).then_some(value.dates),
+            url_addresses: fetched(CNContactKey::UrlAddresses).then_some(value.url_addresses),
+            contact_relations: fetched(CNContactKey::ContactRelations)
+                .then_some(value.contact_relations),
+            social_profiles: fetched(CNContactKey::SocialProfiles).then_some(value.social_profiles),
+            instant_message_addresses: fetched(CNContactKey::InstantMessageAddresses)
+                .then_some(value.instant_message_addresses),
+            birthday: value.birthday.filter(|_| fetched(CNContactKey::Birthday)),
             clear_birthday: false,
-            non_gregorian_birthday: value.non_gregorian_birthday,
+            non_gregorian_birthday: value
+                .non_gregorian_birthday
+                .filter(|_| fetched(CNContactKey::NonGregorianBirthday)),
             clear_non_gregorian_birthday: false,
         }
     }

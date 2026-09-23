@@ -21,7 +21,7 @@ public func cn_request_access_async(
             let granted = try await store.requestAccess(for: entityType)
             cb(granted, nil, ctx)
         } catch {
-            error.localizedDescription.withCString { cb(false, $0, ctx) }
+            cnrErrorJSON(error).withCString { cb(false, $0, ctx) }
         }
     }
 }
@@ -47,7 +47,7 @@ public func cn_enumerate_contacts_async(
     _ ctx: UnsafeMutableRawPointer?
 ) {
     guard let store else {
-        "missing CNContactStore".withCString { cb(nil, $0, ctx) }
+        cnrMessageErrorJSON("missing CNContactStore").withCString { cb(nil, $0, ctx) }
         return
     }
 
@@ -60,7 +60,7 @@ public func cn_enumerate_contacts_async(
         let payload = try cnrDecodeJSON(requestJSON, as: CNRContactFetchRequestPayload.self)
         requestJSONString = try cnrEncodeJSON(payload)
     } catch {
-        error.localizedDescription.withCString { cb(nil, $0, ctx) }
+        cnrErrorJSON(error).withCString { cb(nil, $0, ctx) }
         return
     }
 
@@ -85,7 +85,7 @@ public func cn_enumerate_contacts_async(
             // cnrCString returns a heap-allocated CString; Rust frees it via cn_string_free.
             cb(cnrCString(json), nil, ctx)
         } catch {
-            error.localizedDescription.withCString { cb(nil, $0, ctx) }
+            cnrErrorJSON(error).withCString { cb(nil, $0, ctx) }
         }
     }
 }

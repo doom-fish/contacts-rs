@@ -6,6 +6,7 @@ use contacts::async_api::AsyncCNContactStore;
 use contacts::contact::CNContactKey;
 use contacts::fetch_request::CNContactFetchRequest;
 use contacts::store::{CNContactStore, CNEntityType};
+use contacts::CNAuthorizationStatus;
 
 // ============================================================================
 // RequestAccessFuture
@@ -112,16 +113,18 @@ fn enumerate_contacts_error_path_when_not_authorized() {
 /// Same denial-path check for `request_access`.
 #[test]
 fn request_access_when_not_authorized() {
-    if CNContactStore::authorization_status().is_authorized() {
-        eprintln!("SKIP: authorized machine");
+    let status = CNContactStore::authorization_status();
+    if !matches!(
+        status,
+        CNAuthorizationStatus::Denied | CNAuthorizationStatus::Restricted
+    ) {
+        eprintln!("SKIP: contacts access is {status:?}, not denied or restricted");
         return;
     }
 
-    // On a machine where the dialog would block (e.g. restricted/denied),
-    // `requestAccess` returns Ok(false) rather than an error.
-    // We cannot reliably test both branches without user interaction, so we
-    // just ensure the future does not panic.
-    let _result =
-        pollster::block_on(AsyncCNContactStore::request_access(CNEntityType::Contacts));
-    // Any result is acceptable as long as it doesn't panic.
+    let result = pollster::block_on(AsyncCNContactStore::request_access(CNEntityType::Contacts));
+    assert!(
+        !matches!(result, Ok(true)),
+        "request_access must not report access granted while it is {status:?}: {result:?}"
+    );
 }

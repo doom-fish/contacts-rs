@@ -169,83 +169,91 @@ func cnrEncodeContact(
   _ contact: CNContact,
   requestedKeys: Set<CNRContactKey>
 ) -> CNRContactPayload {
-  let fetchedKeys = Array(requestedKeys.union([.identifier])).sorted { $0.rawValue < $1.rawValue }
+  let keys = requestedKeys.union([.identifier]).filter {
+    contact.isKeyAvailable(cnrContactKeyConstant($0) as String)
+  }
+  func read<T>(_ key: CNRContactKey, _ value: () -> T) -> T? {
+    keys.contains(key) ? value() : nil
+  }
+  func readList<T>(_ key: CNRContactKey, _ value: () -> [T]) -> [T] {
+    keys.contains(key) ? value() : []
+  }
   return CNRContactPayload(
     identifier: contact.identifier,
-    fetchedKeys: fetchedKeys,
-    contactType: requestedKeys.contains(.contactType)
-      ? cnrPayloadContactType(from: contact.contactType) : nil,
-    namePrefix: requestedKeys.contains(.namePrefix) ? contact.namePrefix : nil,
-    givenName: requestedKeys.contains(.givenName) ? contact.givenName : nil,
-    middleName: requestedKeys.contains(.middleName) ? contact.middleName : nil,
-    familyName: requestedKeys.contains(.familyName) ? contact.familyName : nil,
-    previousFamilyName: requestedKeys.contains(.previousFamilyName)
-      ? contact.previousFamilyName : nil,
-    nameSuffix: requestedKeys.contains(.nameSuffix) ? contact.nameSuffix : nil,
-    nickname: requestedKeys.contains(.nickname) ? contact.nickname : nil,
-    organizationName: requestedKeys.contains(.organizationName) ? contact.organizationName : nil,
-    departmentName: requestedKeys.contains(.departmentName) ? contact.departmentName : nil,
-    jobTitle: requestedKeys.contains(.jobTitle) ? contact.jobTitle : nil,
-    phoneticGivenName: requestedKeys.contains(.phoneticGivenName) ? contact.phoneticGivenName : nil,
-    phoneticMiddleName: requestedKeys.contains(.phoneticMiddleName)
-      ? contact.phoneticMiddleName : nil,
-    phoneticFamilyName: requestedKeys.contains(.phoneticFamilyName)
-      ? contact.phoneticFamilyName : nil,
-    phoneticOrganizationName: requestedKeys.contains(.phoneticOrganizationName)
-      ? contact.phoneticOrganizationName : nil,
-    note: requestedKeys.contains(.note) ? contact.note : nil,
-    imageData: requestedKeys.contains(.imageData) ? contact.imageData : nil,
-    thumbnailImageData: requestedKeys.contains(.thumbnailImageData)
-      ? contact.thumbnailImageData : nil,
-    imageDataAvailable: requestedKeys.contains(.imageDataAvailable)
-      ? contact.imageDataAvailable : nil,
-    phoneNumbers: requestedKeys.contains(.phoneNumbers)
-      ? contact.phoneNumbers.map {
+    fetchedKeys: keys.sorted { $0.rawValue < $1.rawValue },
+    contactType: read(.contactType) { cnrPayloadContactType(from: contact.contactType) },
+    namePrefix: read(.namePrefix) { contact.namePrefix },
+    givenName: read(.givenName) { contact.givenName },
+    middleName: read(.middleName) { contact.middleName },
+    familyName: read(.familyName) { contact.familyName },
+    previousFamilyName: read(.previousFamilyName) { contact.previousFamilyName },
+    nameSuffix: read(.nameSuffix) { contact.nameSuffix },
+    nickname: read(.nickname) { contact.nickname },
+    organizationName: read(.organizationName) { contact.organizationName },
+    departmentName: read(.departmentName) { contact.departmentName },
+    jobTitle: read(.jobTitle) { contact.jobTitle },
+    phoneticGivenName: read(.phoneticGivenName) { contact.phoneticGivenName },
+    phoneticMiddleName: read(.phoneticMiddleName) { contact.phoneticMiddleName },
+    phoneticFamilyName: read(.phoneticFamilyName) { contact.phoneticFamilyName },
+    phoneticOrganizationName: read(.phoneticOrganizationName) { contact.phoneticOrganizationName },
+    note: read(.note) { contact.note },
+    imageData: read(.imageData) { contact.imageData } ?? nil,
+    thumbnailImageData: read(.thumbnailImageData) { contact.thumbnailImageData } ?? nil,
+    imageDataAvailable: read(.imageDataAvailable) { contact.imageDataAvailable },
+    phoneNumbers: readList(.phoneNumbers) {
+      contact.phoneNumbers.map {
         CNRLabeledValuePayload(
-          identifier: $0.identifier,
-          label: $0.label,
-          value: cnrEncodePhoneNumber($0.value)
-        )
-      } : [],
-    emailAddresses: requestedKeys.contains(.emailAddresses)
-      ? contact.emailAddresses.map {
+          identifier: $0.identifier, label: $0.label, value: cnrEncodePhoneNumber($0.value))
+      }
+    },
+    emailAddresses: readList(.emailAddresses) {
+      contact.emailAddresses.map {
         CNRLabeledValuePayload(
           identifier: $0.identifier, label: $0.label, value: $0.value as String)
-      } : [],
-    postalAddresses: requestedKeys.contains(.postalAddresses)
-      ? contact.postalAddresses.map {
+      }
+    },
+    postalAddresses: readList(.postalAddresses) {
+      contact.postalAddresses.map {
         CNRLabeledValuePayload(
           identifier: $0.identifier, label: $0.label, value: cnrEncodePostalAddress($0.value))
-      } : [],
-    dates: requestedKeys.contains(.dates)
-      ? contact.dates.map {
-        CNRLabeledValuePayload(
-          identifier: $0.identifier, label: $0.label, value: cnrEncodeDateComponents($0.value)!)
-      } : [],
-    urlAddresses: requestedKeys.contains(.urlAddresses)
-      ? contact.urlAddresses.map {
+      }
+    },
+    dates: readList(.dates) {
+      contact.dates.compactMap { labeled in
+        cnrEncodeDateComponents(labeled.value).map {
+          CNRLabeledValuePayload(identifier: labeled.identifier, label: labeled.label, value: $0)
+        }
+      }
+    },
+    urlAddresses: readList(.urlAddresses) {
+      contact.urlAddresses.map {
         CNRLabeledValuePayload(
           identifier: $0.identifier, label: $0.label, value: $0.value as String)
-      } : [],
-    contactRelations: requestedKeys.contains(.contactRelations)
-      ? contact.contactRelations.map {
+      }
+    },
+    contactRelations: readList(.contactRelations) {
+      contact.contactRelations.map {
         CNRLabeledValuePayload(
           identifier: $0.identifier, label: $0.label, value: cnrEncodeContactRelation($0.value))
-      } : [],
-    socialProfiles: requestedKeys.contains(.socialProfiles)
-      ? contact.socialProfiles.map {
+      }
+    },
+    socialProfiles: readList(.socialProfiles) {
+      contact.socialProfiles.map {
         CNRLabeledValuePayload(
           identifier: $0.identifier, label: $0.label, value: cnrEncodeSocialProfile($0.value))
-      } : [],
-    instantMessageAddresses: requestedKeys.contains(.instantMessageAddresses)
-      ? contact.instantMessageAddresses.map {
+      }
+    },
+    instantMessageAddresses: readList(.instantMessageAddresses) {
+      contact.instantMessageAddresses.map {
         CNRLabeledValuePayload(
           identifier: $0.identifier, label: $0.label,
           value: cnrEncodeInstantMessageAddress($0.value))
-      } : [],
-    birthday: requestedKeys.contains(.birthday) ? cnrEncodeDateComponents(contact.birthday) : nil,
-    nonGregorianBirthday: requestedKeys.contains(.nonGregorianBirthday)
-      ? cnrEncodeDateComponents(contact.nonGregorianBirthday) : nil
+      }
+    },
+    birthday: read(.birthday) { cnrEncodeDateComponents(contact.birthday) } ?? nil,
+    nonGregorianBirthday: read(.nonGregorianBirthday) {
+      cnrEncodeDateComponents(contact.nonGregorianBirthday)
+    } ?? nil
   )
 }
 

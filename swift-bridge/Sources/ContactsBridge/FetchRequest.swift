@@ -6,7 +6,7 @@ enum CNRAdditionalKeyDescriptorKind: String, Codable {
   case formatterRequiredKeys
   case formatterNameOrder
   case formatterDelimiter
-  case vcardRequiredKeys
+  case vcardRequiredKeys = "vCardRequiredKeys"
 }
 
 struct CNRAdditionalKeyDescriptorPayload: Codable {
@@ -63,10 +63,6 @@ func cnrDefaultFetchKeys() -> [CNRContactKey] {
   [.givenName, .familyName, .organizationName]
 }
 
-func cnrMutableContactKeys() -> [CNRContactKey] {
-  cnrAllContactKeys()
-}
-
 func cnrNativeSortOrder(_ sortOrder: CNRContactSortOrder) -> CNContactSortOrder {
   switch sortOrder {
   case .none:
@@ -85,60 +81,11 @@ func cnrResolvedContactKeys(
   extraDescriptors: [CNRAdditionalKeyDescriptorPayload],
   rawKeyDescriptors: [String] = []
 ) -> Set<CNRContactKey> {
+  if !extraDescriptors.isEmpty || !rawKeyDescriptors.isEmpty {
+    return Set(cnrAllContactKeys())
+  }
   var keys = Set(contactKeys.isEmpty ? cnrDefaultFetchKeys() : contactKeys)
   keys.insert(.identifier)
-
-  for descriptor in extraDescriptors {
-    switch descriptor.kind {
-    case .comparatorKeys:
-      keys.formUnion([
-        .namePrefix,
-        .givenName,
-        .middleName,
-        .familyName,
-        .organizationName,
-        .phoneticGivenName,
-        .phoneticMiddleName,
-        .phoneticFamilyName,
-        .phoneticOrganizationName,
-      ])
-    case .formatterRequiredKeys:
-      switch descriptor.style ?? .fullName {
-      case .fullName:
-        keys.formUnion([
-          .namePrefix,
-          .givenName,
-          .middleName,
-          .familyName,
-          .previousFamilyName,
-          .nameSuffix,
-          .nickname,
-          .organizationName,
-        ])
-      case .phoneticFullName:
-        keys.formUnion([
-          .phoneticGivenName,
-          .phoneticMiddleName,
-          .phoneticFamilyName,
-          .phoneticOrganizationName,
-        ])
-      }
-    case .formatterNameOrder, .formatterDelimiter:
-      keys.formUnion([
-        .namePrefix,
-        .givenName,
-        .middleName,
-        .familyName,
-        .previousFamilyName,
-        .nameSuffix,
-        .nickname,
-        .organizationName,
-      ])
-    case .vcardRequiredKeys:
-      keys.formUnion(cnrAllContactKeys())
-    }
-  }
-
   return keys
 }
 

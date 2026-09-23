@@ -22,3 +22,71 @@ fn save_request_builders_capture_operations() {
 
     assert_eq!(request.operations.len(), 5);
 }
+
+#[test]
+fn descriptor_fetches_read_only_the_keys_contacts_fetched() {
+    if !CNContactStore::authorization_status().is_authorized() {
+        eprintln!("SKIP: Contacts access is not authorized for this process");
+        return;
+    }
+    let store = CNContactStore::new().expect("CNContactStore::new failed");
+
+    for descriptor in [
+        CNAdditionalKeyDescriptor::VCardRequiredKeys,
+        CNAdditionalKeyDescriptor::ComparatorKeys,
+        CNContactFormatter::descriptor_for_required_keys_for_style(
+            CNContactFormatterStyle::FullName,
+        ),
+    ] {
+        let request =
+            CNContactFetchRequest::new([CNContactKey::GivenName]).with_descriptor(descriptor);
+        let contacts = store
+            .enumerate_contacts_limited(&request, 5)
+            .expect("descriptor fetches must not raise CNPropertyNotFetchedException");
+        for contact in contacts {
+            assert!(contact.is_key_available(CNContactKey::GivenName));
+            if !contact.is_key_available(CNContactKey::Note) {
+                assert!(contact.note.is_none());
+            }
+            if !contact.is_key_available(CNContactKey::PhoneNumbers) {
+                assert!(contact.phone_numbers.is_empty());
+            }
+        }
+    }
+}
+
+#[test]
+fn unified_me_contact_survives_the_autoreleased_error_path() {
+    if !CNContactStore::authorization_status().is_authorized() {
+        eprintln!("SKIP: Contacts access is not authorized for this process");
+        return;
+    }
+    let store = CNContactStore::new().expect("CNContactStore::new failed");
+
+    for _ in 0..3 {
+        let me = store
+            .unified_me_contact(&[CNContactKey::GivenName])
+            .expect("a missing Me card is reported as None");
+        if let Some(contact) = me {
+            assert!(contact.is_key_available(CNContactKey::GivenName));
+        }
+    }
+}
+
+#[test]
+fn change_history_fetch_uses_the_autoreleasing_error_pointer() {
+    if !CNContactStore::authorization_status().is_authorized() {
+        eprintln!("SKIP: Contacts access is not authorized for this process");
+        return;
+    }
+    let store = CNContactStore::new().expect("CNContactStore::new failed");
+    let token = store
+        .current_history_token()
+        .expect("history token should decode")
+        .expect("an authorized store has a history token");
+
+    let result = store
+        .fetch_change_history(&CNChangeHistoryFetchRequest::new().with_starting_token(token))
+        .expect("fetching changes since the current token should succeed");
+    assert!(!result.current_history_token.is_empty());
+}
