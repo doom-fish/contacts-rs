@@ -286,7 +286,7 @@ impl CNContact {
         let key_json = json_cstring(&key, "CNContactKey")?;
         let mut error = core::ptr::null_mut();
         let value = unsafe {
-            ffi::properties::cn_contact_localized_string_for_key(key_json.as_ptr(), &mut error)
+            ffi::properties::cn_contact_localized_string_for_key(key_json.as_ptr(), &raw mut error)
         };
         if value.is_null() {
             Err(unsafe {
@@ -306,7 +306,7 @@ impl CNContact {
     pub fn readable_type_identifiers_for_item_provider() -> Result<Vec<String>, ContactsError> {
         let mut error = core::ptr::null_mut();
         let value = unsafe {
-            ffi::contact::cn_contact_item_provider_readable_type_identifiers_json(&mut error)
+            ffi::contact::cn_contact_item_provider_readable_type_identifiers_json(&raw mut error)
         };
         if value.is_null() {
             Err(unsafe {
@@ -329,7 +329,7 @@ impl CNContact {
         let value = unsafe {
             ffi::contact::cn_contact_item_provider_writable_type_identifiers_json(
                 contact_json.as_ptr(),
-                &mut error,
+                &raw mut error,
             )
         };
         if value.is_null() {
@@ -353,7 +353,7 @@ impl CNContact {
             ffi::contact::cn_contact_item_provider_data_from_contact_json(
                 contact_json.as_ptr(),
                 type_identifier.as_ptr(),
-                &mut error,
+                &raw mut error,
             )
         };
         if value.is_null() {
@@ -383,7 +383,7 @@ impl CNContact {
             ffi::contact::cn_contact_from_item_provider_data_base64(
                 base64_data.as_ptr(),
                 type_identifier.as_ptr(),
-                &mut error,
+                &raw mut error,
             )
         };
         if value.is_null() {

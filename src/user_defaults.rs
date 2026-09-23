@@ -39,7 +39,7 @@ impl CNContactsUserDefaults {
         let value = unsafe {
             ffi::user_defaults::cn_contacts_user_defaults_country_code(
                 self.raw.as_ptr(),
-                &mut error,
+                &raw mut error,
             )
         };
         if value.is_null() {

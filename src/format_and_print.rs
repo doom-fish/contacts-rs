@@ -103,7 +103,7 @@ impl CNContactFormatter {
             ffi::format_and_print::cn_contact_formatter_string_from_contact_json(
                 contact_json.as_ptr(),
                 style_json.as_ptr(),
-                &mut error,
+                &raw mut error,
             )
         };
         if value.is_null() {
@@ -134,7 +134,7 @@ impl CNContactFormatter {
             ffi::format_and_print::cn_contact_formatter_attributed_string_from_contact_json(
                 contact_json.as_ptr(),
                 style_json.as_ptr(),
-                &mut error,
+                &raw mut error,
             )
         };
         if value.is_null() {
@@ -158,7 +158,7 @@ impl CNContactFormatter {
         let value = unsafe {
             ffi::format_and_print::cn_contact_formatter_name_order_from_contact_json(
                 contact_json.as_ptr(),
-                &mut error,
+                &raw mut error,
             )
         };
         match value {
@@ -178,7 +178,7 @@ impl CNContactFormatter {
         let value = unsafe {
             ffi::format_and_print::cn_contact_formatter_delimiter_for_contact_json(
                 contact_json.as_ptr(),
-                &mut error,
+                &raw mut error,
             )
         };
         if value.is_null() {
@@ -218,7 +218,7 @@ impl CNPostalAddressFormatter {
             ffi::format_and_print::cn_postal_address_formatter_string_from_postal_address_json(
                 address_json.as_ptr(),
                 style_json.as_ptr(),
-                &mut error,
+                &raw mut error,
             )
         };
         if value.is_null() {
@@ -250,7 +250,7 @@ impl CNPostalAddressFormatter {
             ffi::format_and_print::cn_postal_address_formatter_attributed_string_from_postal_address_json(
                 address_json.as_ptr(),
                 style_json.as_ptr(),
-                &mut error,
+                &raw mut error,
             )
         };
         if value.is_null() {

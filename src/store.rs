@@ -314,7 +314,8 @@ impl CNContactStore {
         entity_type: CNEntityType,
     ) -> Result<bool, ContactsError> {
         let mut error = ptr::null_mut();
-        let granted = unsafe { ffi::store::cn_request_access(entity_type.raw_value(), &mut error) };
+        let granted =
+            unsafe { ffi::store::cn_request_access(entity_type.raw_value(), &raw mut error) };
         if error.is_null() {
             Ok(granted)
         } else {
@@ -363,7 +364,7 @@ impl CNContactStore {
                 predicate_json
                     .as_ref()
                     .map_or(ptr::null(), |json| json.as_ptr()),
-                &mut error,
+                &raw mut error,
             )
         };
         if payload.is_null() {
@@ -393,7 +394,7 @@ impl CNContactStore {
                 predicate_json
                     .as_ref()
                     .map_or(ptr::null(), |json| json.as_ptr()),
-                &mut error,
+                &raw mut error,
             )
         };
         if payload.is_null() {
@@ -426,7 +427,7 @@ impl CNContactStore {
                 self.raw.as_ptr(),
                 request_json.as_ptr(),
                 limit,
-                &mut error,
+                &raw mut error,
             )
         };
         if payload.is_null() {
@@ -447,7 +448,7 @@ impl CNContactStore {
             ffi::store::cn_store_fetch_contacts_result_json(
                 self.raw.as_ptr(),
                 request_json.as_ptr(),
-                &mut error,
+                &raw mut error,
             )
         };
         if payload.is_null() {
@@ -491,7 +492,7 @@ impl CNContactStore {
                 self.raw.as_ptr(),
                 identifier.as_ptr(),
                 keys_json.as_ptr(),
-                &mut error,
+                &raw mut error,
             )
         };
         if payload.is_null() {
@@ -514,7 +515,7 @@ impl CNContactStore {
             ffi::store::cn_store_unified_me_contact_json(
                 self.raw.as_ptr(),
                 keys_json.as_ptr(),
-                &mut error,
+                &raw mut error,
             )
         };
         if payload.is_null() {
@@ -548,7 +549,7 @@ impl CNContactStore {
             ffi::change_notifications::cn_store_fetch_change_history_json(
                 self.raw.as_ptr(),
                 request_json.as_ptr(),
-                &mut error,
+                &raw mut error,
             )
         };
         if payload.is_null() {
@@ -566,7 +567,7 @@ impl CNContactStore {
             ffi::store::cn_store_execute_save_request(
                 self.raw.as_ptr(),
                 request_json.as_ptr(),
-                &mut error,
+                &raw mut error,
             )
         };
         if status == ffi::status::OK {

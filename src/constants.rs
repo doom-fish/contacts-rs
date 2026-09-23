@@ -15,7 +15,7 @@ fn copy_contacts_constant(symbol_name: &str, context: &str) -> Result<String, Co
     let symbol_name = cstring_from_str(symbol_name, context)?;
     let mut error = core::ptr::null_mut();
     let value =
-        unsafe { ffi::constants::cn_copy_contacts_constant(symbol_name.as_ptr(), &mut error) };
+        unsafe { ffi::constants::cn_copy_contacts_constant(symbol_name.as_ptr(), &raw mut error) };
     if value.is_null() {
         Err(unsafe { ContactsError::from_error_ptr(error, context) })
     } else {

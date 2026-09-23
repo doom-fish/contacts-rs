@@ -28,7 +28,7 @@ impl CNContactVCardSerialization {
         let payload = unsafe {
             ffi::vcard_serialization::cn_contact_vcard_data_from_contacts_json(
                 contacts_json.as_ptr(),
-                &mut error,
+                &raw mut error,
             )
         };
         if payload.is_null() {
@@ -51,7 +51,7 @@ impl CNContactVCardSerialization {
         let json = unsafe {
             ffi::vcard_serialization::cn_contact_vcard_contacts_from_base64(
                 payload.as_ptr(),
-                &mut error,
+                &raw mut error,
             )
         };
         if json.is_null() {

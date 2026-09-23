@@ -354,7 +354,7 @@ impl CNPostalAddress {
         let value = unsafe {
             ffi::properties::cn_postal_address_localized_string_for_key(
                 key_json.as_ptr(),
-                &mut error,
+                &raw mut error,
             )
         };
         if value.is_null() {
@@ -410,7 +410,7 @@ impl CNInstantMessageAddress {
         let value = unsafe {
             ffi::properties::cn_instant_message_localized_string_for_key(
                 key_json.as_ptr(),
-                &mut error,
+                &raw mut error,
             )
         };
         if value.is_null() {
@@ -447,7 +447,7 @@ impl CNSocialProfile {
         let value = unsafe {
             ffi::properties::cn_social_profile_localized_string_for_key(
                 key_json.as_ptr(),
-                &mut error,
+                &raw mut error,
             )
         };
         if value.is_null() {
