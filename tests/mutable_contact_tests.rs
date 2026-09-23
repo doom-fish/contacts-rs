@@ -16,3 +16,25 @@ fn clear_flags_can_be_enabled() {
     assert!(contact.clear_birthday);
     assert!(contact.clear_image_data);
 }
+
+#[test]
+fn mutable_contact_debug_redacts_personal_data() {
+    let debug = format!(
+        "{:?}",
+        common::sample_mutable_contact().with_image_data(vec![9; 16])
+    );
+
+    for secret in [
+        "Taylor",
+        "Appleseed",
+        "Example Incorporated",
+        "Created by contacts-rs tests",
+        "555-0100",
+        "taylor@example.com",
+        "Jordan Rivers",
+    ] {
+        assert!(!debug.contains(secret), "{secret} leaked into {debug}");
+    }
+    assert!(debug.contains("<16 bytes redacted>"), "{debug}");
+    assert!(debug.contains("phone_numbers: <1 redacted>"), "{debug}");
+}

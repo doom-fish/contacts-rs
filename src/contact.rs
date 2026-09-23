@@ -1,6 +1,8 @@
 #![allow(clippy::unsafe_derive_deserialize)]
 //! Contact snapshots, keys, and item-provider helpers.
 
+use core::fmt;
+
 use serde::{Deserialize, Serialize};
 
 use crate::contact_relation::CNContactRelation;
@@ -9,7 +11,7 @@ use crate::fetch_request::CNAdditionalKeyDescriptor;
 use crate::ffi;
 use crate::private::{
     cstring_from_str, decode_base64_string, encode_base64_bytes, json_cstring, parse_json_ptr,
-    take_required_string,
+    take_required_string, Redacted,
 };
 use crate::properties::{
     CNDateComponents, CNInstantMessageAddress, CNLabeledValue, CNPhoneNumber, CNPostalAddress,
@@ -157,7 +159,7 @@ impl CNContactKey {
 }
 
 /// Safe value snapshot for `CNContact`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CNContact {
     /// The identifier.
@@ -252,6 +254,77 @@ pub struct CNContact {
     #[serde(default)]
     /// The non-Gregorian birthday.
     pub non_gregorian_birthday: Option<CNDateComponents>,
+}
+
+impl fmt::Debug for CNContact {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("CNContact")
+            .field("identifier", &self.identifier)
+            .field("fetched_keys", &self.fetched_keys)
+            .field("contact_type", &self.contact_type)
+            .field("name_prefix", &Redacted::option(self.name_prefix.as_ref()))
+            .field("given_name", &Redacted::option(self.given_name.as_ref()))
+            .field("middle_name", &Redacted::option(self.middle_name.as_ref()))
+            .field("family_name", &Redacted::option(self.family_name.as_ref()))
+            .field(
+                "previous_family_name",
+                &Redacted::option(self.previous_family_name.as_ref()),
+            )
+            .field("name_suffix", &Redacted::option(self.name_suffix.as_ref()))
+            .field("nickname", &Redacted::option(self.nickname.as_ref()))
+            .field(
+                "organization_name",
+                &Redacted::option(self.organization_name.as_ref()),
+            )
+            .field(
+                "department_name",
+                &Redacted::option(self.department_name.as_ref()),
+            )
+            .field("job_title", &Redacted::option(self.job_title.as_ref()))
+            .field(
+                "phonetic_given_name",
+                &Redacted::option(self.phonetic_given_name.as_ref()),
+            )
+            .field(
+                "phonetic_middle_name",
+                &Redacted::option(self.phonetic_middle_name.as_ref()),
+            )
+            .field(
+                "phonetic_family_name",
+                &Redacted::option(self.phonetic_family_name.as_ref()),
+            )
+            .field(
+                "phonetic_organization_name",
+                &Redacted::option(self.phonetic_organization_name.as_ref()),
+            )
+            .field("note", &Redacted::option(self.note.as_ref()))
+            .field("image_data", &Redacted::bytes(self.image_data.as_ref()))
+            .field(
+                "thumbnail_image_data",
+                &Redacted::bytes(self.thumbnail_image_data.as_ref()),
+            )
+            .field("image_data_available", &self.image_data_available)
+            .field("phone_numbers", &Redacted::list(&self.phone_numbers))
+            .field("email_addresses", &Redacted::list(&self.email_addresses))
+            .field("postal_addresses", &Redacted::list(&self.postal_addresses))
+            .field("dates", &Redacted::list(&self.dates))
+            .field("url_addresses", &Redacted::list(&self.url_addresses))
+            .field(
+                "contact_relations",
+                &Redacted::list(&self.contact_relations),
+            )
+            .field("social_profiles", &Redacted::list(&self.social_profiles))
+            .field(
+                "instant_message_addresses",
+                &Redacted::list(&self.instant_message_addresses),
+            )
+            .field("birthday", &Redacted::option(self.birthday.as_ref()))
+            .field(
+                "non_gregorian_birthday",
+                &Redacted::option(self.non_gregorian_birthday.as_ref()),
+            )
+            .finish()
+    }
 }
 
 impl CNContact {
@@ -485,6 +558,36 @@ mod tests {
         assert!(contact.is_key_available(CNContactKey::Identifier));
         assert!(contact.is_key_available(CNContactKey::GivenName));
         assert!(!contact.is_key_available(CNContactKey::EmailAddresses));
+    }
+
+    #[test]
+    fn debug_output_redacts_personal_data() {
+        let contact = contact_from_value(json!({
+            "identifier": "contact-7",
+            "fetchedKeys": ["givenName", "familyName", "note", "imageData", "phoneNumbers", "emailAddresses"],
+            "givenName": "Taylor",
+            "familyName": "Appleseed",
+            "note": "met at the private dinner",
+            "imageData": "AAECAw==",
+            "phoneNumbers": [{"label": "mobile", "value": {"stringValue": "+1-555-0100"}}],
+            "emailAddresses": [{"label": "home", "value": "taylor@example.com"}]
+        }));
+
+        let debug = format!("{contact:?}");
+
+        for secret in [
+            "Taylor",
+            "Appleseed",
+            "private dinner",
+            "555-0100",
+            "taylor@example.com",
+            "AAECAw",
+        ] {
+            assert!(!debug.contains(secret), "{secret} leaked into {debug}");
+        }
+        assert!(debug.contains("contact-7"), "{debug}");
+        assert!(debug.contains("<4 bytes redacted>"), "{debug}");
+        assert!(debug.contains("phone_numbers: <1 redacted>"), "{debug}");
     }
 
     #[test]

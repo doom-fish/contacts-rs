@@ -1,16 +1,19 @@
 //! Mutable contact builders and conversion helpers.
 
+use core::fmt;
+
 use serde::{Deserialize, Serialize};
 
 use crate::contact::{CNContact, CNContactType};
 use crate::contact_relation::CNContactRelation;
+use crate::private::Redacted;
 use crate::properties::{
     CNDateComponents, CNInstantMessageAddress, CNLabeledValue, CNPhoneNumber, CNPostalAddress,
     CNSocialProfile,
 };
 
 /// Mutable Rust representation of `CNMutableContact`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct CNMutableContact {
     /// The identifier.
@@ -217,6 +220,92 @@ impl CNMutableContact {
                 .clone()
                 .unwrap_or_else(|| "<new contact>".to_owned())
         }
+    }
+}
+
+impl fmt::Debug for CNMutableContact {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("CNMutableContact")
+            .field("identifier", &self.identifier)
+            .field("contact_type", &self.contact_type)
+            .field("name_prefix", &Redacted::option(self.name_prefix.as_ref()))
+            .field("given_name", &Redacted::option(self.given_name.as_ref()))
+            .field("middle_name", &Redacted::option(self.middle_name.as_ref()))
+            .field("family_name", &Redacted::option(self.family_name.as_ref()))
+            .field(
+                "previous_family_name",
+                &Redacted::option(self.previous_family_name.as_ref()),
+            )
+            .field("name_suffix", &Redacted::option(self.name_suffix.as_ref()))
+            .field("nickname", &Redacted::option(self.nickname.as_ref()))
+            .field(
+                "organization_name",
+                &Redacted::option(self.organization_name.as_ref()),
+            )
+            .field(
+                "department_name",
+                &Redacted::option(self.department_name.as_ref()),
+            )
+            .field("job_title", &Redacted::option(self.job_title.as_ref()))
+            .field(
+                "phonetic_given_name",
+                &Redacted::option(self.phonetic_given_name.as_ref()),
+            )
+            .field(
+                "phonetic_middle_name",
+                &Redacted::option(self.phonetic_middle_name.as_ref()),
+            )
+            .field(
+                "phonetic_family_name",
+                &Redacted::option(self.phonetic_family_name.as_ref()),
+            )
+            .field(
+                "phonetic_organization_name",
+                &Redacted::option(self.phonetic_organization_name.as_ref()),
+            )
+            .field("note", &Redacted::option(self.note.as_ref()))
+            .field("image_data", &Redacted::bytes(self.image_data.as_ref()))
+            .field("clear_image_data", &self.clear_image_data)
+            .field(
+                "phone_numbers",
+                &Redacted::optional_list(self.phone_numbers.as_ref()),
+            )
+            .field(
+                "email_addresses",
+                &Redacted::optional_list(self.email_addresses.as_ref()),
+            )
+            .field(
+                "postal_addresses",
+                &Redacted::optional_list(self.postal_addresses.as_ref()),
+            )
+            .field("dates", &Redacted::optional_list(self.dates.as_ref()))
+            .field(
+                "url_addresses",
+                &Redacted::optional_list(self.url_addresses.as_ref()),
+            )
+            .field(
+                "contact_relations",
+                &Redacted::optional_list(self.contact_relations.as_ref()),
+            )
+            .field(
+                "social_profiles",
+                &Redacted::optional_list(self.social_profiles.as_ref()),
+            )
+            .field(
+                "instant_message_addresses",
+                &Redacted::optional_list(self.instant_message_addresses.as_ref()),
+            )
+            .field("birthday", &Redacted::option(self.birthday.as_ref()))
+            .field("clear_birthday", &self.clear_birthday)
+            .field(
+                "non_gregorian_birthday",
+                &Redacted::option(self.non_gregorian_birthday.as_ref()),
+            )
+            .field(
+                "clear_non_gregorian_birthday",
+                &self.clear_non_gregorian_birthday,
+            )
+            .finish()
     }
 }
 
