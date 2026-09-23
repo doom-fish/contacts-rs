@@ -2,7 +2,9 @@
 
 Safe Rust bindings for Apple's [Contacts](https://developer.apple.com/documentation/contacts) framework on macOS.
 
-> **Status:** v0.2.2 reaches 100% top-level `Contacts.framework` declaration coverage, adding exhaustive constant wrappers plus `CNMutablePostalAddress`, `CNEntityType`, `CNChangeHistoryEventVisitor`, and raw `NSString` key-descriptor support.
+> **Status:** every top-level `Contacts.framework` declaration has a Rust counterpart (see [COVERAGE_AUDIT.md](COVERAGE_AUDIT.md) for what that count measures); contacts, groups, containers, formatting, vCards and change history are bridged through Swift.
+
+Requires macOS 13 or later and Rust 1.82 or later.
 
 ## Quick start
 
@@ -122,9 +124,19 @@ cargo test
 
 `Contacts.framework` access is gated by the user's privacy settings. Store, group, and container examples never force a permission prompt; they report current availability and keep running in restricted environments.
 
+An app bundle needs an `NSContactsUsageDescription` entry in its `Info.plist` before the system shows the permission prompt, and reading or writing `CNContactKey::Note` requires the `com.apple.developer.contacts.notes` entitlement.
+
+`CNContactStore::request_access` blocks for up to 30 seconds. If the user has not answered the prompt by then it returns `ContactsError::TimedOut` rather than a denial, and the prompt stays on screen; call it again once the user has answered. `AsyncCNContactStore::request_access` waits for the answer instead. Errors from the async API carry the framework's `NSError` domain and code in `ContactsError::Framework`, as the blocking API does.
+
+## Fetching and updating contacts
+
+A `CNContact` only holds the keys it was fetched with, listed in `fetched_keys`; keys that Contacts did not fetch are never read, so descriptor-based fetches (formatter, comparator, vCard) no longer risk `CNPropertyNotFetchedException`. `CNMutableContact::from(contact)` marks only the fetched fields as present. Updating a contact writes exactly the fields that are `Some` (or whose `clear_*` flag is set) and leaves every other field untouched, so converting a partially fetched contact and saving it cannot erase phone numbers, addresses or other lists that were not fetched.
+
+The `Debug` output of `CNContact` and `CNMutableContact` redacts names, organization details, notes, phone numbers, emails, addresses and other personal fields, and image bytes, showing only whether a value is present or how many entries a list holds.
+
 ## Coverage audit
 
-See [COVERAGE.md](COVERAGE.md) for the per-area implementation matrix and [COVERAGE_AUDIT.md](COVERAGE_AUDIT.md) for the exhaustive 100% top-level declaration audit.
+See [COVERAGE.md](COVERAGE.md) for the per-area implementation matrix and [COVERAGE_AUDIT.md](COVERAGE_AUDIT.md) for the top-level declaration audit. The audit counts declarations that have a dedicated Rust type or helper; it does not measure whether each bridged call behaves correctly.
 
 ## License
 

@@ -21,7 +21,7 @@ Legend:
 | MutableContact | `CNMutableContact` writable properties | ✅ | Includes clear flags for image/birthday/non-Gregorian birthday plus array setters for multi-value properties. |
 | Group | `CNGroup`, `CNMutableGroup`, group fetch/save operations | ✅ | Includes subgroup/member save operations through `CNSaveRequest`. |
 | Container | `CNContainer`, `CNContainerType`, container fetches | ✅ | Includes predicate-backed fetches. |
-| FetchRequest | `CNContactFetchRequest` init, predicate, keys, mutable/unify/sort flags | ✅ | Added predicate support plus generic key-descriptor helpers for formatter/comparator/vCard fetches. |
+| FetchRequest | `CNContactFetchRequest` init, predicate, keys, mutable/unify/sort flags | ✅ | Added predicate support plus generic key-descriptor helpers for formatter/comparator/vCard fetches. Before 0.4.0 vCard-descriptor fetches failed to decode and formatter/comparator fetches could abort on keys the descriptor did not fetch; both are now covered by `tests/store_tests.rs`. |
 | FetchRequest | `CNFetchRequest` abstract base class and `CNKeyDescriptor` protocol | ✅ | Exposed as `contacts::CNFetchRequest` plus `contacts::CNKeyDescriptor` builders for contact and change-history fetch requests, including raw `NSString` key descriptors. |
 | FormatAndPrint | `CNContactFormatter` required-key descriptors, string formatting, attributed formatting, name order, delimiter | ✅ | Returned attributed strings include the property metadata exported by Contacts. |
 | FormatAndPrint | `CNPostalAddressFormatter` string/attributed formatting and style selection | ✅ | Implemented via in-memory `CNPostalAddress` conversion through the Swift bridge. |

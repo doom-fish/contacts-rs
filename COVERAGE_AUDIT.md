@@ -1,7 +1,7 @@
 # contacts-rs coverage audit (vs MacOSX26.2.sdk)
 
 Methodology: full audit of top-level Contacts.framework public declarations (interfaces, categories, protocols, enums, exported constants).
-Strictness: a symbol only counts as verified when the crate exposes a dedicated public Rust type/enum/helper for it.
+Strictness: a symbol only counts as verified when the crate exposes a dedicated public Rust type/enum/helper for it. The count measures that mapping, not runtime behavior, and was not regenerated against the installed 26.5 SDK.
 
 SDK_PUBLIC_SYMBOLS: 360
 VERIFIED: 360

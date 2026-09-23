@@ -6,7 +6,7 @@ GAPS: 0
 EXEMPT: 0
 COVERAGE_PCT: 100.00
 
-Comprehensive audit of Contacts.framework public declarations verified against MacOSX26.2.sdk. All top-level interfaces, protocols, enums, and constants are wrapped; 360 total symbols achieved 100% coverage via dedicated Rust types, enums, and safe accessors.
+Comprehensive audit of Contacts.framework public declarations verified against MacOSX26.2.sdk. All top-level interfaces, protocols, enums, and constants are wrapped; 360 total symbols achieved 100% coverage via dedicated Rust types, enums, and safe accessors. The count measures that mapping, not runtime behavior, and was not regenerated against the installed 26.5 SDK.
 
 ## 🟢 VERIFIED
 | Symbol | Kind | Header | Wrapped by |
