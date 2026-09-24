@@ -18,6 +18,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Store calls no longer hang while Contacts access is undecided. Contacts
+  asks for access implicitly on the first store call and blocks the calling
+  thread until the user answers, so on a headless machine
+  `enumerate_contacts` (sync and async), fetches, group and container reads,
+  the history token, change history and saves waited forever. They now check
+  `authorization_status()` first and return `ContactsError::NotAuthorized`
+  without calling into the store.
 - `update_contact(CNMutableContact::from(contact))` no longer erases data.
   The conversion used to mark every list field as present even when it was
   not fetched, and the update re-fetched every key, so a default-key fetch
@@ -54,9 +61,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** `CNContactStore::request_access` and
   `request_access_for_entity_type` take `timeout: Option<Duration>` instead
   of waiting a fixed 30 seconds; `None` waits until the user answers.
-- **Breaking:** `ContactsError` gained a `TimedOut` variant (the enum was
-  already `#[non_exhaustive]`), and async framework errors are
-  `ContactsError::Framework` rather than `ContactsError::OperationFailed`.
+- **Breaking:** every `CNContactStore` call that reads or saves, and
+  `AsyncCNContactStore::enumerate_contacts` and `enumerate_contacts_limited`,
+  return `ContactsError::NotAuthorized(status)` unless the authorization
+  status is `Authorized` or `Limited`, instead of raising the permission
+  prompt. `request_access` is the only call that prompts.
+- **Breaking:** `CNContactStore::default_container_identifier` returns
+  `Result<Option<String>, ContactsError>` instead of `Option<String>`.
+- **Breaking:** `ContactsError` gained `TimedOut` and `NotAuthorized`
+  variants (the enum was already `#[non_exhaustive]`), and async framework
+  errors are `ContactsError::Framework` rather than
+  `ContactsError::OperationFailed`. An async enumeration request that cannot
+  be encoded fails with `ContactsError::InvalidArgument`.
 - `CNContact` and `CNMutableContact` implement `Debug` by hand instead of
   deriving it.
 - `rust-version` is now 1.82 and `doom-fish-utils` must be `>=0.4.1, <0.5`.

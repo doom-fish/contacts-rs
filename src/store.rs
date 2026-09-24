@@ -285,10 +285,9 @@ impl CNContactStore {
         Ok(Self { raw })
     }
 
-    /// Returns the raw opaque pointer to the underlying `CNContactStore`.
-    #[cfg(feature = "async")]
-    pub(crate) fn as_ptr(&self) -> *mut c_void {
-        self.raw.as_ptr()
+    pub(crate) fn authorized_ptr(&self) -> Result<*mut c_void, ContactsError> {
+        Self::authorization_status().ensure_authorized()?;
+        Ok(self.raw.as_ptr())
     }
 
     /// Returns the authorization status for contacts.
@@ -328,21 +327,15 @@ impl CNContactStore {
     }
 
     /// Returns the default container identifier.
-    pub fn default_container_identifier(&self) -> Option<String> {
-        unsafe {
-            take_string(ffi::store::cn_store_default_container_identifier(
-                self.raw.as_ptr(),
-            ))
-        }
+    pub fn default_container_identifier(&self) -> Result<Option<String>, ContactsError> {
+        let store = self.authorized_ptr()?;
+        Ok(unsafe { take_string(ffi::store::cn_store_default_container_identifier(store)) })
     }
 
     /// Returns the current history token.
     pub fn current_history_token(&self) -> Result<Option<Vec<u8>>, ContactsError> {
-        let token = unsafe {
-            take_string(ffi::store::cn_store_current_history_token(
-                self.raw.as_ptr(),
-            ))
-        };
+        let store = self.authorized_ptr()?;
+        let token = unsafe { take_string(ffi::store::cn_store_current_history_token(store)) };
         token
             .map(|token| decode_base64_string(&token, "CNContactStore.currentHistoryToken"))
             .transpose()
@@ -361,10 +354,11 @@ impl CNContactStore {
         let predicate_json = predicate
             .map(|predicate| json_cstring(predicate, "CNGroupPredicate"))
             .transpose()?;
+        let store = self.authorized_ptr()?;
         let mut error = ptr::null_mut();
         let payload = unsafe {
             ffi::store::cn_store_groups_json(
-                self.raw.as_ptr(),
+                store,
                 predicate_json
                     .as_ref()
                     .map_or(ptr::null(), |json| json.as_ptr()),
@@ -391,10 +385,11 @@ impl CNContactStore {
         let predicate_json = predicate
             .map(|predicate| json_cstring(predicate, "CNContainerPredicate"))
             .transpose()?;
+        let store = self.authorized_ptr()?;
         let mut error = ptr::null_mut();
         let payload = unsafe {
             ffi::store::cn_store_containers_json(
-                self.raw.as_ptr(),
+                store,
                 predicate_json
                     .as_ref()
                     .map_or(ptr::null(), |json| json.as_ptr()),
@@ -425,10 +420,11 @@ impl CNContactStore {
         limit: usize,
     ) -> Result<Vec<CNContact>, ContactsError> {
         let request_json = json_cstring(request, "CNContactFetchRequest")?;
+        let store = self.authorized_ptr()?;
         let mut error = ptr::null_mut();
         let payload = unsafe {
             ffi::store::cn_store_fetch_contacts_json(
-                self.raw.as_ptr(),
+                store,
                 request_json.as_ptr(),
                 limit,
                 &raw mut error,
@@ -447,10 +443,11 @@ impl CNContactStore {
         request: &CNContactFetchRequest,
     ) -> Result<CNFetchResult<Vec<CNContact>>, ContactsError> {
         let request_json = json_cstring(request, "CNContactFetchRequest")?;
+        let store = self.authorized_ptr()?;
         let mut error = ptr::null_mut();
         let payload = unsafe {
             ffi::store::cn_store_fetch_contacts_result_json(
-                self.raw.as_ptr(),
+                store,
                 request_json.as_ptr(),
                 &raw mut error,
             )
@@ -490,10 +487,11 @@ impl CNContactStore {
     ) -> Result<Option<CNContact>, ContactsError> {
         let identifier = cstring_from_str(identifier, "contact identifier")?;
         let keys_json = json_cstring(keys_to_fetch, "CNContactKey list")?;
+        let store = self.authorized_ptr()?;
         let mut error = ptr::null_mut();
         let payload = unsafe {
             ffi::store::cn_store_fetch_contact_by_identifier_json(
-                self.raw.as_ptr(),
+                store,
                 identifier.as_ptr(),
                 keys_json.as_ptr(),
                 &raw mut error,
@@ -514,10 +512,11 @@ impl CNContactStore {
         keys_to_fetch: &[CNContactKey],
     ) -> Result<Option<CNContact>, ContactsError> {
         let keys_json = json_cstring(keys_to_fetch, "CNContactKey list")?;
+        let store = self.authorized_ptr()?;
         let mut error = ptr::null_mut();
         let payload = unsafe {
             ffi::store::cn_store_unified_me_contact_json(
-                self.raw.as_ptr(),
+                store,
                 keys_json.as_ptr(),
                 &raw mut error,
             )
@@ -548,10 +547,11 @@ impl CNContactStore {
         request: &CNChangeHistoryFetchRequest,
     ) -> Result<CNFetchResult<Vec<CNChangeHistoryEvent>>, ContactsError> {
         let request_json = json_cstring(request, "CNChangeHistoryFetchRequest")?;
+        let store = self.authorized_ptr()?;
         let mut error = ptr::null_mut();
         let payload = unsafe {
             ffi::change_notifications::cn_store_fetch_change_history_json(
-                self.raw.as_ptr(),
+                store,
                 request_json.as_ptr(),
                 &raw mut error,
             )
@@ -566,10 +566,11 @@ impl CNContactStore {
     /// Executes the save request.
     pub fn execute_save_request(&self, request: &CNSaveRequest) -> Result<(), ContactsError> {
         let request_json = json_cstring(request, "CNSaveRequest")?;
+        let store = self.authorized_ptr()?;
         let mut error = ptr::null_mut();
         let status = unsafe {
             ffi::store::cn_store_execute_save_request(
-                self.raw.as_ptr(),
+                store,
                 request_json.as_ptr(),
                 &raw mut error,
             )

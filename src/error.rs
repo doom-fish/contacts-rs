@@ -41,6 +41,14 @@ impl CNAuthorizationStatus {
     pub const fn is_authorized(self) -> bool {
         matches!(self, Self::Authorized | Self::Limited)
     }
+
+    pub(crate) fn ensure_authorized(self) -> Result<(), ContactsError> {
+        if self.is_authorized() {
+            Ok(())
+        } else {
+            Err(ContactsError::NotAuthorized(self))
+        }
+    }
 }
 
 /// Typed wrapper for `CNErrorCode`.
@@ -207,6 +215,7 @@ pub enum ContactsError {
     /// An operation-failed error.
     OperationFailed(String),
     TimedOut(String),
+    NotAuthorized(CNAuthorizationStatus),
 }
 
 impl fmt::Display for ContactsError {
@@ -216,6 +225,17 @@ impl fmt::Display for ContactsError {
             Self::Framework(error) => write!(f, "Contacts.framework error: {error}"),
             Self::OperationFailed(message) => write!(f, "contacts operation failed: {message}"),
             Self::TimedOut(message) => write!(f, "contacts operation timed out: {message}"),
+            Self::NotAuthorized(status) => {
+                let reason = match status {
+                    CNAuthorizationStatus::NotDetermined => {
+                        "access has not been requested yet; call request_access first"
+                    }
+                    CNAuthorizationStatus::Denied => "the user denied access",
+                    CNAuthorizationStatus::Restricted => "access is restricted on this device",
+                    _ => "access has not been granted",
+                };
+                write!(f, "contacts access is not authorized ({status:?}): {reason}")
+            }
         }
     }
 }
@@ -283,6 +303,24 @@ mod tests {
     }
 
     #[test]
+    fn only_authorized_states_pass_the_store_access_gate() {
+        for status in [CNAuthorizationStatus::Authorized, CNAuthorizationStatus::Limited] {
+            assert_eq!(status.ensure_authorized(), Ok(()));
+        }
+        for status in [
+            CNAuthorizationStatus::NotDetermined,
+            CNAuthorizationStatus::Restricted,
+            CNAuthorizationStatus::Denied,
+            CNAuthorizationStatus::Unknown(99),
+        ] {
+            assert_eq!(
+                status.ensure_authorized(),
+                Err(ContactsError::NotAuthorized(status))
+            );
+        }
+    }
+
+    #[test]
     fn error_code_round_trips_selected_values() {
         for error_code in [
             CNErrorCode::CommunicationError,
@@ -339,6 +377,22 @@ mod tests {
         assert_eq!(
             ContactsError::TimedOut("prompt".to_owned()).to_string(),
             "contacts operation timed out: prompt"
+        );
+        assert_eq!(
+            ContactsError::NotAuthorized(CNAuthorizationStatus::NotDetermined).to_string(),
+            "contacts access is not authorized (NotDetermined): access has not been requested yet; call request_access first"
+        );
+        assert_eq!(
+            ContactsError::NotAuthorized(CNAuthorizationStatus::Denied).to_string(),
+            "contacts access is not authorized (Denied): the user denied access"
+        );
+        assert_eq!(
+            ContactsError::NotAuthorized(CNAuthorizationStatus::Restricted).to_string(),
+            "contacts access is not authorized (Restricted): access is restricted on this device"
+        );
+        assert_eq!(
+            ContactsError::NotAuthorized(CNAuthorizationStatus::Unknown(7)).to_string(),
+            "contacts access is not authorized (Unknown(7)): access has not been granted"
         );
     }
 }

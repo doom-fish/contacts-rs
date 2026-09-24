@@ -2,11 +2,13 @@
 
 mod common;
 
+use std::time::Duration;
+
 use contacts::async_api::AsyncCNContactStore;
 use contacts::contact::CNContactKey;
 use contacts::fetch_request::CNContactFetchRequest;
 use contacts::store::{CNContactStore, CNEntityType};
-use contacts::CNAuthorizationStatus;
+use contacts::{CNAuthorizationStatus, ContactsError};
 
 // ============================================================================
 // RequestAccessFuture
@@ -85,29 +87,21 @@ fn enumerate_contacts_future_is_send() {
     assert_send::<contacts::async_api::EnumerateContactsFuture>();
 }
 
-/// Error path: an invalid JSON request (simulated by passing a bad request
-/// that will fail serialization — here we just check the error variant) is
-/// reported cleanly.  We can't easily produce a serialization error through
-/// the public API, so we test the error path by running without authorization
-/// on a fresh store (the Swift bridge returns an error when access is denied).
 #[test]
-fn enumerate_contacts_error_path_when_not_authorized() {
-    if CNContactStore::authorization_status().is_authorized() {
-        // If we're authorized we can't trigger the denial error path here.
-        eprintln!("SKIP: authorized machine — denial error path not testable");
-        return;
+fn enumerate_contacts_fails_fast_unless_authorized() {
+    let status = CNContactStore::authorization_status();
+    let result = common::finish_within(Duration::from_secs(60), || {
+        let store = CNContactStore::new().expect("CNContactStore::new failed");
+        let request = CNContactFetchRequest::new([CNContactKey::GivenName]);
+        pollster::block_on(AsyncCNContactStore::enumerate_contacts(&store, &request))
+            .map(|contacts| contacts.len())
+    });
+
+    if status.is_authorized() {
+        assert!(result.is_ok(), "enumerate_contacts failed while authorized: {result:?}");
+    } else {
+        assert_eq!(result, Err(ContactsError::NotAuthorized(status)));
     }
-
-    let store = CNContactStore::new().expect("CNContactStore::new failed");
-    let request = CNContactFetchRequest::new([CNContactKey::GivenName]);
-
-    let result =
-        pollster::block_on(AsyncCNContactStore::enumerate_contacts(&store, &request));
-    // Expect an error since the store is not authorized.
-    assert!(
-        result.is_err(),
-        "expected error when contacts access is denied, got: {result:?}"
-    );
 }
 
 /// Same denial-path check for `request_access`.

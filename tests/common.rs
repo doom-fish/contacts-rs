@@ -7,6 +7,24 @@
 
 use contacts::prelude::*;
 use serde_json::json;
+use std::sync::mpsc::{self, RecvTimeoutError};
+use std::thread;
+use std::time::Duration;
+
+pub fn finish_within<T: Send + 'static>(
+    limit: Duration,
+    call: impl FnOnce() -> T + Send + 'static,
+) -> T {
+    let (sender, receiver) = mpsc::channel();
+    thread::spawn(move || {
+        let _ = sender.send(call());
+    });
+    match receiver.recv_timeout(limit) {
+        Ok(value) => value,
+        Err(RecvTimeoutError::Timeout) => panic!("the call was still blocked after {limit:?}"),
+        Err(RecvTimeoutError::Disconnected) => panic!("the call panicked before returning"),
+    }
+}
 
 pub fn sample_contact() -> CNContact {
     serde_json::from_value(json!({

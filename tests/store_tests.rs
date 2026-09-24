@@ -28,6 +28,80 @@ fn authorization_status_smoke() {
 }
 
 #[test]
+fn store_calls_fail_fast_without_prompting_unless_authorized() {
+    let status = CNContactStore::authorization_status();
+    if status.is_authorized() {
+        eprintln!("SKIP: Contacts access is authorized, so the unauthorized path cannot run");
+        return;
+    }
+
+    let results = common::finish_within(Duration::from_secs(60), || {
+        let store = CNContactStore::new().expect("CNContactStore::new failed");
+        let request = CNContactFetchRequest::new([CNContactKey::GivenName]);
+        let keys = [CNContactKey::GivenName];
+        [
+            (
+                "default_container_identifier",
+                store.default_container_identifier().map(drop),
+            ),
+            ("current_history_token", store.current_history_token().map(drop)),
+            ("groups", store.groups().map(drop)),
+            ("containers", store.containers().map(drop)),
+            ("enumerate_contacts", store.enumerate_contacts(&request).map(drop)),
+            (
+                "enumerate_contacts_limited",
+                store.enumerate_contacts_limited(&request, 1).map(drop),
+            ),
+            ("contacts_result", store.contacts_result(&request).map(drop)),
+            ("fetch_contacts", store.fetch_contacts(&request).map(drop)),
+            (
+                "fetch_mutable_contacts",
+                store.fetch_mutable_contacts(&request).map(drop),
+            ),
+            (
+                "unified_contact",
+                store.unified_contact("contacts-rs-missing", &keys).map(drop),
+            ),
+            (
+                "unified_mutable_contact",
+                store
+                    .unified_mutable_contact("contacts-rs-missing", &keys)
+                    .map(drop),
+            ),
+            ("unified_me_contact", store.unified_me_contact(&keys).map(drop)),
+            (
+                "fetch_change_history",
+                store
+                    .fetch_change_history(&CNChangeHistoryFetchRequest::new())
+                    .map(drop),
+            ),
+            (
+                "execute_save_request",
+                store.execute_save_request(&CNSaveRequest::new()),
+            ),
+        ]
+    });
+
+    for (call, result) in results {
+        assert_eq!(result, Err(ContactsError::NotAuthorized(status)), "{call}");
+    }
+}
+
+#[test]
+fn authorized_store_reads_pass_the_access_gate() {
+    if !CNContactStore::authorization_status().is_authorized() {
+        eprintln!("SKIP: Contacts access is not authorized for this process");
+        return;
+    }
+    let store = CNContactStore::new().expect("CNContactStore::new failed");
+
+    assert!(store.default_container_identifier().is_ok());
+    assert!(store.containers().is_ok());
+    assert!(store.groups().is_ok());
+    assert!(store.current_history_token().is_ok());
+}
+
+#[test]
 fn save_request_builders_capture_operations() {
     let mut request = CNSaveRequest::new();
     request

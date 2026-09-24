@@ -129,7 +129,9 @@ cargo test
 
 ## Authorization
 
-`Contacts.framework` access is gated by the user's privacy settings. Store, group, and container examples never force a permission prompt; they report current availability and keep running in restricted environments.
+`Contacts.framework` access is gated by the user's privacy settings, and `request_access` is the only call in this crate that can show the permission prompt. Left alone, Contacts asks on the first store access and blocks the calling thread until someone answers, which never happens on a headless machine. So every `CNContactStore` call that reads or saves (enumerating and fetching contacts, sync or async, groups, containers, the default container, the history token, change history and save requests) first checks `CNContactStore::authorization_status()`. Unless access is authorized, it returns `ContactsError::NotAuthorized(status)` without touching the store. Call `request_access` while the status is `NotDetermined`.
+
+The store, group and container examples therefore never force a permission prompt; they report current availability and keep running in restricted environments.
 
 An app bundle needs an `NSContactsUsageDescription` entry in its `Info.plist` before the system shows the permission prompt, and reading or writing `CNContactKey::Note` requires the `com.apple.developer.contacts.notes` entitlement.
 

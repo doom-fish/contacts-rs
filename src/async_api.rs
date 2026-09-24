@@ -164,7 +164,7 @@ extern "C" fn enumerate_contacts_cb(
 /// Resolves to `Ok(Vec<CNContact>)` with all matching contacts, or
 /// `Err(ContactsError)` on failure.
 pub struct EnumerateContactsFuture {
-    inner: AsyncCompletionFuture<Vec<CNContact>>,
+    inner: Result<AsyncCompletionFuture<Vec<CNContact>>, ContactsError>,
 }
 
 impl std::fmt::Debug for EnumerateContactsFuture {
@@ -178,9 +178,12 @@ impl Future for EnumerateContactsFuture {
     type Output = Result<Vec<CNContact>, ContactsError>;
 
     fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
-        Pin::new(&mut self.inner)
-            .poll(cx)
-            .map(|r| r.map_err(ContactsError::from_bridge_message))
+        match &mut self.inner {
+            Ok(inner) => Pin::new(inner)
+                .poll(cx)
+                .map(|r| r.map_err(ContactsError::from_bridge_message)),
+            Err(error) => Poll::Ready(Err(error.clone())),
+        }
     }
 }
 
@@ -245,8 +248,10 @@ impl AsyncCNContactStore {
     ///
     /// # Errors
     ///
+    /// [`ContactsError::NotAuthorized`] without touching the store unless
+    /// [`CNContactStore::authorization_status`] is authorized, and
     /// [`ContactsError::Framework`], carrying the `NSError` domain and code, if
-    /// enumeration fails or access is denied.
+    /// enumeration fails.
     ///
     /// # Example
     ///
@@ -280,8 +285,10 @@ impl AsyncCNContactStore {
     ///
     /// # Errors
     ///
+    /// [`ContactsError::NotAuthorized`] without touching the store unless
+    /// [`CNContactStore::authorization_status`] is authorized, and
     /// [`ContactsError::Framework`], carrying the `NSError` domain and code, if
-    /// enumeration fails or access is denied.
+    /// enumeration fails.
     pub fn enumerate_contacts_limited(
         store: &CNContactStore,
         request: &CNContactFetchRequest,
@@ -289,25 +296,22 @@ impl AsyncCNContactStore {
     ) -> EnumerateContactsFuture {
         let request_json = match json_cstring(request, "CNContactFetchRequest") {
             Ok(s) => s,
-            Err(e) => {
-                // Return a future that immediately resolves to the error.
-                let (future, ctx) = AsyncCompletion::create();
-                unsafe {
-                    AsyncCompletion::<Vec<CNContact>>::complete_err(ctx, e.to_string());
-                }
-                return EnumerateContactsFuture { inner: future };
-            }
+            Err(e) => return EnumerateContactsFuture { inner: Err(e) },
+        };
+        let store_ptr = match store.authorized_ptr() {
+            Ok(store_ptr) => store_ptr,
+            Err(e) => return EnumerateContactsFuture { inner: Err(e) },
         };
         let (future, ctx) = AsyncCompletion::create();
         unsafe {
             crate::ffi::store::cn_enumerate_contacts_async(
-                store.as_ptr(),
+                store_ptr,
                 request_json.as_ptr(),
                 limit,
                 enumerate_contacts_cb,
                 ctx,
             );
         }
-        EnumerateContactsFuture { inner: future }
+        EnumerateContactsFuture { inner: Ok(future) }
     }
 }
