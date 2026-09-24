@@ -39,7 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `AutoreleasingUnsafeMutablePointer<NSError?>`, so the "no Me card" path no
   longer over-releases the autoreleased `NSError`.
 - `CNContactStore::request_access` returns `ContactsError::TimedOut` when the
-  permission prompt is still unanswered after 30 seconds instead of
+  permission prompt is still unanswered at the caller's timeout instead of
   `Ok(false)`, and the late completion no longer races with the caller.
 - Async errors carry the `NSError` domain and code as
   `ContactsError::Framework` instead of a bare message string.
@@ -51,6 +51,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** `CNMutableContact::from(CNContact)` leaves fields `None` when
   their key was not fetched, and `update_contact` writes only the fields that
   are set.
+- **Breaking:** `CNContactStore::request_access` and
+  `request_access_for_entity_type` take `timeout: Option<Duration>` instead
+  of waiting a fixed 30 seconds; `None` waits until the user answers.
 - **Breaking:** `ContactsError` gained a `TimedOut` variant (the enum was
   already `#[non_exhaustive]`), and async framework errors are
   `ContactsError::Framework` rather than `ContactsError::OperationFailed`.

@@ -133,7 +133,7 @@ cargo test
 
 An app bundle needs an `NSContactsUsageDescription` entry in its `Info.plist` before the system shows the permission prompt, and reading or writing `CNContactKey::Note` requires the `com.apple.developer.contacts.notes` entitlement.
 
-`CNContactStore::request_access` blocks for up to 30 seconds. If the user has not answered the prompt by then it returns `ContactsError::TimedOut` rather than a denial, and the prompt stays on screen; call it again once the user has answered. `AsyncCNContactStore::request_access` waits for the answer instead. Errors from the async API carry the framework's `NSError` domain and code in `ContactsError::Framework`, as the blocking API does.
+`CNContactStore::request_access(timeout)` blocks until the user answers the permission prompt, or for at most `timeout` when it is `Some`. If the timeout expires first it returns `ContactsError::TimedOut` rather than a denial, and the prompt stays on screen; call it again once the user has answered. `AsyncCNContactStore::request_access` waits for the answer without blocking a thread. Errors from the async API carry the framework's `NSError` domain and code in `ContactsError::Framework`, as the blocking API does.
 
 ## Fetching and updating contacts
 

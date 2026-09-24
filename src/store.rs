@@ -2,6 +2,7 @@
 
 use core::ffi::c_void;
 use std::ptr::{self, NonNull};
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
@@ -305,17 +306,20 @@ impl CNContactStore {
     }
 
     /// Requests access for the given entity type.
-    pub fn request_access() -> Result<bool, ContactsError> {
-        Self::request_access_for_entity_type(CNEntityType::Contacts)
+    pub fn request_access(timeout: Option<Duration>) -> Result<bool, ContactsError> {
+        Self::request_access_for_entity_type(CNEntityType::Contacts, timeout)
     }
 
     /// Requests access for the given entity type.
     pub fn request_access_for_entity_type(
         entity_type: CNEntityType,
+        timeout: Option<Duration>,
     ) -> Result<bool, ContactsError> {
+        let timeout_seconds = timeout.map_or(-1.0, |timeout| timeout.as_secs_f64());
         let mut error = ptr::null_mut();
-        let granted =
-            unsafe { ffi::store::cn_request_access(entity_type.raw_value(), &raw mut error) };
+        let granted = unsafe {
+            ffi::store::cn_request_access(entity_type.raw_value(), timeout_seconds, &raw mut error)
+        };
         if error.is_null() {
             Ok(granted)
         } else {

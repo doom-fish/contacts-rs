@@ -153,6 +153,7 @@ public func cn_authorization_status(_ entityTypeRawValue: Int32) -> Int32 {
 @_cdecl("cn_request_access")
 public func cn_request_access(
   _ entityTypeRawValue: Int32,
+  _ timeoutSeconds: Double,
   _ outError: UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>?
 ) -> Bool {
   do {
@@ -166,11 +167,15 @@ public func cn_request_access(
       semaphore.signal()
     }
 
-    _ = semaphore.wait(timeout: .now() + .seconds(30))
+    if timeoutSeconds < 0 {
+      semaphore.wait()
+    } else {
+      _ = semaphore.wait(timeout: .now() + timeoutSeconds)
+    }
     let result = state.snapshot()
     guard result.completed else {
       throw cnrBridgeError(
-        "timed out after 30 s waiting for the Contacts permission prompt; access has not been decided yet",
+        "timed out after \(timeoutSeconds) s waiting for the Contacts permission prompt; access has not been decided yet",
         code: CNR_TIMED_OUT)
     }
     if let error = result.error {

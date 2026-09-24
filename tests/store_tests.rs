@@ -1,6 +1,23 @@
 mod common;
 
+use std::time::Duration;
+
 use contacts::prelude::*;
+
+#[test]
+fn request_access_waits_as_long_as_the_caller_chooses() {
+    if CNContactStore::authorization_status() != CNAuthorizationStatus::Authorized {
+        eprintln!("SKIP: request_access could show a prompt unless access is already authorized");
+        return;
+    }
+
+    let granted = CNContactStore::request_access(Some(Duration::from_secs(30)))
+        .expect("an authorized store answers well within the timeout");
+    assert!(granted);
+    let granted = CNContactStore::request_access_for_entity_type(CNEntityType::Contacts, None)
+        .expect("waiting without a timeout returns the decided status");
+    assert!(granted);
+}
 
 #[test]
 fn authorization_status_smoke() {
