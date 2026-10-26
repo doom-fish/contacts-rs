@@ -3,7 +3,7 @@ use contacts::prelude::*;
 #[test]
 fn notification_name_is_not_empty() {
     let name = contact_store_did_change_notification_name().unwrap();
-    assert!(!name.is_empty());
+    assert_ne!(name, "");
 }
 
 #[test]

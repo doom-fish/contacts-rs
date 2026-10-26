@@ -2,19 +2,16 @@ use contacts::prelude::*;
 
 #[test]
 fn localized_property_helpers_return_strings() {
-    assert!(
-        !CNLabeledValue::<String>::localized_string_for_label("home")
-            .unwrap()
-            .is_empty()
+    assert_ne!(
+        CNLabeledValue::<String>::localized_string_for_label("home").unwrap(),
+        ""
     );
-    assert!(
-        !CNPostalAddress::localized_string_for_key(CNPostalAddressKey::Street)
-            .unwrap()
-            .is_empty()
+    assert_ne!(
+        CNPostalAddress::localized_string_for_key(CNPostalAddressKey::Street).unwrap(),
+        ""
     );
-    assert!(
-        !CNSocialProfile::localized_string_for_key(CNSocialProfileKey::Username)
-            .unwrap()
-            .is_empty()
+    assert_ne!(
+        CNSocialProfile::localized_string_for_key(CNSocialProfileKey::Username).unwrap(),
+        ""
     );
 }

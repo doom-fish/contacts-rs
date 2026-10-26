@@ -12,7 +12,7 @@ fn display_name_prefers_person_name() {
 #[test]
 fn localized_contact_key_is_not_empty() {
     let key = CNContact::localized_string_for_key(CNContactKey::GivenName).unwrap();
-    assert!(!key.is_empty());
+    assert_ne!(key, "");
 }
 
 #[test]
@@ -24,8 +24,8 @@ fn item_provider_roundtrip_preserves_in_memory_contact() {
         .writable_type_identifiers_for_item_provider()
         .unwrap();
 
-    assert!(!readable_type_identifiers.is_empty());
-    assert!(!writable_type_identifiers.is_empty());
+    assert_ne!(readable_type_identifiers, [] as [std::string::String; 0]);
+    assert_ne!(writable_type_identifiers, [] as [std::string::String; 0]);
 
     let type_identifier = writable_type_identifiers[0].clone();
     let payload = contact.item_provider_data(&type_identifier).unwrap();

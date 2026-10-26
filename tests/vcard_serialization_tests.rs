@@ -9,6 +9,6 @@ fn vcard_roundtrip_in_memory_contact() {
         CNContactVCardSerialization::data_with_contacts(std::slice::from_ref(&contact)).unwrap();
     let roundtrip = CNContactVCardSerialization::contacts_with_data(&data).unwrap();
 
-    assert!(!data.is_empty());
+    assert_ne!(data, [] as [u8; 0]);
     assert_eq!(roundtrip.len(), 1);
 }

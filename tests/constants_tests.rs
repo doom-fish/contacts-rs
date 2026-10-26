@@ -3,91 +3,79 @@ use contacts::prelude::*;
 #[test]
 fn constant_families_resolve_native_values() {
     for key in CNContactKey::all_supported() {
-        assert!(!key.value().unwrap().is_empty());
+        assert_ne!(key.value().unwrap(), "");
     }
 
     for &key in CNContainerKey::all_supported() {
-        assert!(!key.value().unwrap().is_empty());
+        assert_ne!(key.value().unwrap(), "");
     }
     for &key in CNGroupKey::all_supported() {
-        assert!(!key.value().unwrap().is_empty());
+        assert_ne!(key.value().unwrap(), "");
     }
     for &key in CNPostalAddressKey::all_supported() {
-        assert!(!key.value().unwrap().is_empty());
+        assert_ne!(key.value().unwrap(), "");
     }
     for &key in CNInstantMessageAddressKey::all_supported() {
-        assert!(!key.value().unwrap().is_empty());
+        assert_ne!(key.value().unwrap(), "");
     }
     for &key in CNSocialProfileKey::all_supported() {
-        assert!(!key.value().unwrap().is_empty());
+        assert_ne!(key.value().unwrap(), "");
     }
 
     for &label in CNLabeledValueLabel::all_supported() {
-        assert!(!label.value().unwrap().is_empty());
+        assert_ne!(label.value().unwrap(), "");
     }
     for &label in CNEmailAddressLabel::all_supported() {
-        assert!(!label.value().unwrap().is_empty());
+        assert_ne!(label.value().unwrap(), "");
     }
     for &label in CNUrlAddressLabel::all_supported() {
-        assert!(!label.value().unwrap().is_empty());
+        assert_ne!(label.value().unwrap(), "");
     }
     for &label in CNDateLabel::all_supported() {
-        assert!(!label.value().unwrap().is_empty());
+        assert_ne!(label.value().unwrap(), "");
     }
     for &label in CNPhoneNumberLabel::all_supported() {
-        assert!(!label.value().unwrap().is_empty());
+        assert_ne!(label.value().unwrap(), "");
     }
     for &label in CNContactRelationLabel::all_supported() {
-        assert!(!label.value().unwrap().is_empty());
+        assert_ne!(label.value().unwrap(), "");
     }
 
     for &service in CNInstantMessageService::all_supported() {
-        assert!(!service.value().unwrap().is_empty());
+        assert_ne!(service.value().unwrap(), "");
     }
     for &service in CNSocialProfileService::all_supported() {
-        assert!(!service.value().unwrap().is_empty());
+        assert_ne!(service.value().unwrap(), "");
     }
     for &key in CNErrorUserInfoKey::all_supported() {
-        assert!(!key.value().unwrap().is_empty());
+        assert_ne!(key.value().unwrap(), "");
     }
 
-    assert!(!contact_property_not_fetched_exception_name()
-        .unwrap()
-        .is_empty());
-    assert!(!contacts_error_domain().unwrap().is_empty());
+    assert_ne!(contact_property_not_fetched_exception_name().unwrap(), "");
+    assert_ne!(contacts_error_domain().unwrap(), "");
 
-    assert!(!CNContactKey::GivenName
-        .localized_string()
-        .unwrap()
-        .is_empty());
-    assert!(!CNPostalAddressKey::Street
-        .localized_string()
-        .unwrap()
-        .is_empty());
-    assert!(!CNInstantMessageAddressKey::Username
-        .localized_string()
-        .unwrap()
-        .is_empty());
-    assert!(!CNSocialProfileKey::Username
-        .localized_string()
-        .unwrap()
-        .is_empty());
-    assert!(!CNLabeledValueLabel::Home
-        .localized_string()
-        .unwrap()
-        .is_empty());
-    assert!(!CNContactRelationLabel::Friend
-        .localized_string()
-        .unwrap()
-        .is_empty());
-    assert!(!CNInstantMessageService::Skype
-        .localized_string()
-        .unwrap()
-        .is_empty());
-    assert!(!CNSocialProfileService::Twitter
-        .localized_string()
-        .unwrap()
-        .is_empty());
+    assert_ne!(CNContactKey::GivenName.localized_string().unwrap(), "");
+    assert_ne!(CNPostalAddressKey::Street.localized_string().unwrap(), "");
+    assert_ne!(
+        CNInstantMessageAddressKey::Username
+            .localized_string()
+            .unwrap(),
+        ""
+    );
+    assert_ne!(CNSocialProfileKey::Username.localized_string().unwrap(), "");
+    assert_ne!(CNLabeledValueLabel::Home.localized_string().unwrap(), "");
+    assert_ne!(
+        CNContactRelationLabel::Friend.localized_string().unwrap(),
+        ""
+    );
+    assert_ne!(
+        CNInstantMessageService::Skype.localized_string().unwrap(),
+        ""
+    );
+    assert_ne!(
+        CNSocialProfileService::Twitter.localized_string().unwrap(),
+        ""
+    );
 }
 
 #[test]

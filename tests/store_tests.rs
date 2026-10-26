@@ -44,10 +44,16 @@ fn store_calls_fail_fast_without_prompting_unless_authorized() {
                 "default_container_identifier",
                 store.default_container_identifier().map(drop),
             ),
-            ("current_history_token", store.current_history_token().map(drop)),
+            (
+                "current_history_token",
+                store.current_history_token().map(drop),
+            ),
             ("groups", store.groups().map(drop)),
             ("containers", store.containers().map(drop)),
-            ("enumerate_contacts", store.enumerate_contacts(&request).map(drop)),
+            (
+                "enumerate_contacts",
+                store.enumerate_contacts(&request).map(drop),
+            ),
             (
                 "enumerate_contacts_limited",
                 store.enumerate_contacts_limited(&request, 1).map(drop),
@@ -60,7 +66,9 @@ fn store_calls_fail_fast_without_prompting_unless_authorized() {
             ),
             (
                 "unified_contact",
-                store.unified_contact("contacts-rs-missing", &keys).map(drop),
+                store
+                    .unified_contact("contacts-rs-missing", &keys)
+                    .map(drop),
             ),
             (
                 "unified_mutable_contact",
@@ -68,7 +76,10 @@ fn store_calls_fail_fast_without_prompting_unless_authorized() {
                     .unified_mutable_contact("contacts-rs-missing", &keys)
                     .map(drop),
             ),
-            ("unified_me_contact", store.unified_me_contact(&keys).map(drop)),
+            (
+                "unified_me_contact",
+                store.unified_me_contact(&keys).map(drop),
+            ),
             (
                 "fetch_change_history",
                 store
@@ -140,7 +151,10 @@ fn descriptor_fetches_read_only_the_keys_contacts_fetched() {
                 assert!(contact.note.is_none());
             }
             if !contact.is_key_available(CNContactKey::PhoneNumbers) {
-                assert!(contact.phone_numbers.is_empty());
+                assert_eq!(
+                    contact.phone_numbers,
+                    [] as [contacts::CNLabeledValue<contacts::CNPhoneNumber>; 0]
+                );
             }
         }
     }
@@ -179,5 +193,5 @@ fn change_history_fetch_uses_the_autoreleasing_error_pointer() {
     let result = store
         .fetch_change_history(&CNChangeHistoryFetchRequest::new().with_starting_token(token))
         .expect("fetching changes since the current token should succeed");
-    assert!(!result.current_history_token.is_empty());
+    assert_ne!(result.current_history_token, [] as [u8; 0]);
 }
