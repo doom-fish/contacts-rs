@@ -3,9 +3,9 @@ import Foundation
 
 // MARK: - requestAccess(for:completionHandler:) async wrapper
 //
-// CNContactStore.requestAccess(for:) is a completion-handler API that the
+// CNContactStore.requestAccess(for:completionHandler:) is the API that the
 // Rust side wraps as a Future via `RequestAccessFuture`.  The @_cdecl thunk
-// launches a Swift Task so the callback fires asynchronously, off the calling
+// dispatches the request so the callback fires asynchronously, off the calling
 // thread, without blocking.
 
 @_cdecl("cn_request_access_async")
@@ -14,12 +14,19 @@ public func cn_request_access_async(
     _ cb: @convention(c) (Bool, UnsafePointer<CChar>?, UnsafeMutableRawPointer?) -> Void,
     _ ctx: UnsafeMutableRawPointer?
 ) {
-    Task {
+    DispatchQueue.global().async {
         do {
             let entityType = try cnrEntityType(entityTypeRawValue)
             let store = CNContactStore()
-            let granted = try await store.requestAccess(for: entityType)
-            cb(granted, nil, ctx)
+            store.requestAccess(for: entityType) { granted, error in
+                withExtendedLifetime(store) {
+                    if let error {
+                        cnrErrorJSON(error).withCString { cb(false, $0, ctx) }
+                    } else {
+                        cb(granted, nil, ctx)
+                    }
+                }
+            }
         } catch {
             cnrErrorJSON(error).withCString { cb(false, $0, ctx) }
         }
@@ -51,10 +58,9 @@ public func cn_enumerate_contacts_async(
         return
     }
 
-    // Copy the request JSON *synchronously* before creating the Task.
+    // Copy the request JSON *synchronously* before dispatching the work.
     // The Rust caller may drop the CString as soon as this function returns
-    // (i.e. before the Task body executes), so we must not capture the raw
-    // pointer across the Task boundary.
+    // (before the work starts), so the queue must not retain the raw pointer.
     let requestJSONString: String
     do {
         let payload = try cnrDecodeJSON(requestJSON, as: CNRContactFetchRequestPayload.self)
@@ -64,13 +70,13 @@ public func cn_enumerate_contacts_async(
         return
     }
 
-    // Retain the store for the lifetime of the detached Task. The Rust caller
+    // Retain the store until the work completes. The Rust caller
     // only borrows `&CNContactStore` for the duration of this synchronous call
-    // and may release it (Drop -> cn_store_release) before the Task body runs.
-    // Without this +1 the Task would dereference a freed CNContactStore (UAF).
+    // and may release it (Drop -> cn_store_release) before the work starts.
+    // Without this +1 the work could dereference a freed CNContactStore.
     _ = Unmanaged<CNContactStore>.fromOpaque(store).retain()
 
-    Task.detached(priority: .userInitiated) {
+    DispatchQueue.global(qos: .userInitiated).async {
         defer { Unmanaged<CNContactStore>.fromOpaque(store).release() }
         do {
             let payload = try requestJSONString.withCString { ptr in

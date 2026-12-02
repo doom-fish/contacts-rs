@@ -240,8 +240,8 @@ impl AsyncCNContactStore {
 
     /// Asynchronously enumerate all contacts matching the fetch request.
     ///
-    /// Wraps `CNContactStore.enumerateContacts(with:usingBlock:)` — runs in a
-    /// background Swift `Task` and collects all results before resolving.
+    /// Wraps `CNContactStore.enumerateContacts(with:usingBlock:)`. The call
+    /// runs on a background dispatch queue and collects all results before resolving.
     ///
     /// For streaming / early-termination use-cases, a Tier-2 `Stream` wrapper
     /// will be added in a future release.
