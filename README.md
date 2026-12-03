@@ -4,7 +4,7 @@ Safe Rust bindings for Apple's [Contacts](https://developer.apple.com/documentat
 
 > **Status:** every top-level `Contacts.framework` declaration has a Rust counterpart (see [COVERAGE_AUDIT.md](COVERAGE_AUDIT.md) for what that count measures); contacts, groups, containers, formatting, vCards and change history are bridged through Swift.
 
-Requires macOS 13 or later and Rust 1.82 or later.
+Requires macOS 13 or later and Rust 1.83 or later.
 
 ## Requirements
 
