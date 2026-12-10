@@ -26,7 +26,7 @@ after you set it.
 
 ```toml
 [dependencies]
-contacts = "0.4"
+contacts = "0.5"
 ```
 
 ## Quick start
@@ -74,7 +74,7 @@ Enable the `async` feature for executor-agnostic `Future` wrappers over
 
 ```toml
 [dependencies]
-contacts = { version = "0.4", features = ["async"] }
+contacts = { version = "0.5", features = ["async"] }
 ```
 
 ```rust,no_run

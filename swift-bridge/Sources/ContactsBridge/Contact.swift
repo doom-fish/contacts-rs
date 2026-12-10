@@ -315,15 +315,22 @@ public func cn_contact_item_provider_data_from_contact_json(
   do {
     let contact = try cnrDecodeJSON(contactJSON, as: CNRContactPayload.self)
     let nativeContact = cnrMutableContact(from: contact)
+    final class LoadDataOutcome: @unchecked Sendable {
+      let lock = NSLock()
+      var encodedData: String?
+      var capturedError: Error?
+    }
     let semaphore = DispatchSemaphore(value: 0)
-    var encodedData: String?
-    var capturedError: Error?
+    let outcome = LoadDataOutcome()
 
     _ = nativeContact.loadData(
       withTypeIdentifier: String(cString: typeIdentifier),
       forItemProviderCompletionHandler: { data, error in
-        encodedData = data?.base64EncodedString()
-        capturedError = error
+        let encoded = data?.base64EncodedString()
+        outcome.lock.lock()
+        outcome.encodedData = encoded
+        outcome.capturedError = error
+        outcome.lock.unlock()
         semaphore.signal()
       })
 
@@ -335,6 +342,10 @@ public func cn_contact_item_provider_data_from_contact_json(
       )
     }
 
+    outcome.lock.lock()
+    let encodedData = outcome.encodedData
+    let capturedError = outcome.capturedError
+    outcome.lock.unlock()
     if let capturedError {
       throw capturedError
     }

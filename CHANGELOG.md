@@ -7,9 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-10
+
 ### Changed
 
 - Require doom-fish-utils 0.5.
+
+### Fixed
+
+- Synchronize `CNContact.loadData` completion outputs with an `NSLock`-guarded box.
 
 ## [0.4.3] - 2026-12-02
 
